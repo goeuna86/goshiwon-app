@@ -1,5 +1,5 @@
 /* 고시원 간편 관리 — 오프라인에서도 열리도록 하는 최소 서비스워커 */
-const CACHE = 'goshiwon-app-v4';
+const CACHE = 'goshiwon-app-v5';
 const ASSETS = [
   './',
   './index.html',
