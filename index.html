@@ -1612,5 +1612,13 @@ body {
   render();
 })();
 </script>
+<script>
+/* 홈 화면에 추가한 뒤 오프라인에서도 열리도록 서비스워커 등록 */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
 </body>
 </html>
