@@ -442,6 +442,35 @@ body {
 }
 .ext-row .btn { flex: 1; min-height: 44px; font-size: 14px; }
 
+.hist-cap { font-size: 14px; font-weight: 800; color: var(--quiet); margin: 2px 0 8px; }
+.hist-row { cursor: default; }
+.hist-row:active { transform: none; }
+.hist-val { text-align: right; flex-shrink: 0; }
+.hist-val strong { display: block; font-size: 16px; font-weight: 800; }
+.hist-val span { display: block; font-size: 12px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+.hist-card { background: var(--fill); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.hist-card:last-child { margin-bottom: 0; }
+.hist-month { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 16px; font-weight: 800; }
+.hist-net { margin-left: auto; font-size: 15px; font-weight: 800; white-space: nowrap; }
+.hist-deltas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 12px; font-weight: 700; }
+.hist-deltas .hist-k { color: var(--quiet); }
+.delta-good { color: var(--green); }
+.delta-bad { color: var(--red); }
+.delta-flat { color: var(--quiet); }
+
+.guide-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+.guide-step {
+  appearance: none; border: none; background: var(--fill); color: var(--quiet);
+  min-height: 44px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 800;
+  cursor: pointer; transition: transform 120ms ease-out;
+}
+.guide-step.active { background: var(--key); color: var(--on-key); }
+.guide-step:active { transform: scale(.97); }
+.guide-kicker { font-size: 13px; font-weight: 700; color: var(--quiet); }
+.guide-title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; margin: 2px 0 12px; }
+.guide-lines { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 1.55; font-weight: 500; }
+.guide-lines li::marker { color: var(--quiet); font-weight: 800; }
+
 .toast {
   position: fixed;
   left: 50%;
@@ -471,10 +500,15 @@ body {
       <div class="brand-name" id="brandName">행복고시원</div>
       <div class="brand-sub" id="todayLabel"></div>
     </div>
-    <button class="icon-btn" id="openSettingsBtn" type="button" aria-label="설정">
-      <svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>
-      <span>설정</span>
-    </button>
+    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0">
+      <button class="icon-btn" id="openGuideBtn" type="button" aria-label="사용법">
+        <span aria-hidden="true" style="font-size:20px; font-weight:800">?</span>
+      </button>
+      <button class="icon-btn" id="openSettingsBtn" type="button" aria-label="설정">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>
+        <span>설정</span>
+      </button>
+    </div>
   </header>
 
   <div class="sample-bar hidden" id="sampleBanner">
@@ -575,6 +609,15 @@ body {
 
     <div class="card">
       <div class="sec-head">
+        <div class="sec-title">지난달과 비교 · 월별 장부</div>
+      </div>
+      <div id="historyCompare"></div>
+      <div id="historyList"></div>
+      <button class="btn btn-fill btn-block" id="saveMonthBtn" type="button" style="margin-top:12px">이번 달 장부 저장</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
         <div class="sec-title">이번 달 나간 돈</div>
         <button class="btn btn-key btn-sm" id="addExpenseBtn" type="button">
           <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
@@ -632,6 +675,10 @@ body {
     <div class="field">
       <label for="fPhone">연락처</label>
       <input id="fPhone" type="tel" placeholder="010-0000-0000">
+    </div>
+    <div class="field">
+      <label for="fEmergencyPhone">비상연락처 (가족 · 이웃 등)</label>
+      <input id="fEmergencyPhone" type="tel" placeholder="010-0000-0000">
     </div>
     <div class="two-col">
       <div class="field">
@@ -796,6 +843,7 @@ body {
         <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
       </button>
     </div>
+    <button class="btn btn-fill btn-block" id="settingsGuideBtn" type="button" style="margin-bottom:16px">사용법 보기 (4단계)</button>
     <div class="field">
       <label for="sName">우리 고시원 이름</label>
       <input id="sName" type="text" placeholder="예: 행복고시원">
@@ -872,6 +920,22 @@ body {
   </div>
 </div>
 
+<!-- Guide Sheet -->
+<div class="backdrop" id="guideSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">사용법</div>
+      <button class="icon-btn" id="closeGuideSheet" type="button">닫기</button>
+    </div>
+    <div class="guide-steps" id="guideStepChips"></div>
+    <div id="guideStepBody"></div>
+    <div class="sheet-btns">
+      <button class="btn btn-fill" id="guidePrevBtn" type="button">이전</button>
+      <button class="btn btn-key" id="guideNextBtn" type="button">다음</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -883,6 +947,7 @@ body {
   const K_EXP = "gw:expenses";
   const K_DEPLOG = "gw:deplog";
   const K_CARES = "gw:cares";
+  const K_HISTORY = "gw:history";
   const PAY_METHODS = ["계좌이체", "현금", "현금영수증", "카드"];
   const ROOM_TYPES = ["외창", "내창", "원룸형", "기타"];
 
@@ -950,7 +1015,7 @@ body {
 
   function emptyRoom(baseRent, cleanState) {
     return {
-      name: "", phone: "",
+      name: "", phone: "", emergencyPhone: "",
       baseRent: baseRent || 450000, discount: 0,
       deposit: 200000, depStatus: "held", depDeduct: 0,
       clean: cleanState || "clean",
@@ -991,6 +1056,12 @@ body {
       samples[k].roomType = sampleTypes[k] || "";
       samples[k].payMethod = samplePay[k] || "계좌이체";
     });
+    const sampleEmergency = {
+      "201": "010-5555-1201", "202": "010-5555-1202", "203": "010-5555-1203",
+      "205": "010-5555-1205", "206": "010-5555-1206", "207": "010-5555-1207",
+      "209": "010-5555-1209", "210": "010-5555-1210", "211": "010-5555-1211"
+    };
+    Object.keys(samples).forEach(k => { samples[k].emergencyPhone = sampleEmergency[k] || ""; });
     rooms.forEach(r => writeJSON(K_ROOM_PREFIX + r, samples[r] || emptyRoom()));
     writeJSON(K_EXP, [
       { id: "e1", title: "임대료 · 관리비", amount: 1800000 },
@@ -1004,6 +1075,9 @@ body {
       { id: "c1", room: "202", text: "보일러 점검", done: false, date: addDays(today, -1) },
       { id: "c2", room: "", text: "복도 형광등 교체", done: true, date: addDays(today, -5) }
     ]);
+    writeJSON(K_HISTORY, [
+      { month: prevMonthOf(ymStr), collected: 2450000, unpaid: 150000, expenses: 2280000, net: 170000, occupied: 8, totalRooms: 12 }
+    ]);
     localStorage.setItem(K_INIT, "1");
   }
 
@@ -1014,6 +1088,68 @@ body {
   function getExpenses() { return readJSON(K_EXP, []); }
   function getDepLogs() { return readJSON(K_DEPLOG, []); }
   function getCares() { return readJSON(K_CARES, []); }
+  function getHistory() {
+    const list = readJSON(K_HISTORY, []);
+    return Array.isArray(list) ? list.filter(h => h && typeof h.month === "string") : [];
+  }
+
+  function currentMonthSnapshot() {
+    const rooms = getRoomList().map(no => getRoom(no));
+    const occupied = rooms.filter(isOccupied);
+    const paidRooms = occupied.filter(isPaid);
+    const unpaidRooms = occupied.filter(r => !isPaid(r));
+    const collected = paidRooms.reduce((s, r) => s + finalRent(r), 0);
+    const unpaidSum = unpaidRooms.reduce((s, r) => s + finalRent(r), 0);
+    const expTotal = getExpenses().reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    return {
+      month: ymStr,
+      collected,
+      unpaid: unpaidSum,
+      expenses: expTotal,
+      net: collected - expTotal,
+      occupied: occupied.length,
+      totalRooms: rooms.length
+    };
+  }
+
+  function saveMonthSnapshot(snap) {
+    const list = getHistory();
+    const i = list.findIndex(h => h.month === snap.month);
+    if (i >= 0) list[i] = snap; else list.push(snap);
+    list.sort((a, b) => String(a.month).localeCompare(String(b.month)));
+    writeJSON(K_HISTORY, list);
+    return snap;
+  }
+
+  function prevMonthOf(ym) {
+    const p = String(ym || "").split("-");
+    if (p.length < 2) return "";
+    return toYMD(new Date(Number(p[0]), Number(p[1]) - 2, 1)).slice(0, 7);
+  }
+
+  function monthLabel(ym) {
+    const p = String(ym || "").split("-");
+    if (p.length < 2) return String(ym || "");
+    return p[0] + "년 " + Number(p[1]) + "월";
+  }
+
+  function monthOnly(ym) {
+    const p = String(ym || "").split("-");
+    return p.length >= 2 ? Number(p[1]) + "월" : String(ym || "");
+  }
+
+  function signedWon(n) {
+    const v = Math.round(Number(n) || 0);
+    if (v === 0) return "0원";
+    return (v > 0 ? "+" : "-") + won(Math.abs(v)) + "원";
+  }
+
+  function deltaClass(diff, invert) {
+    const d = Number(diff) || 0;
+    if (d === 0) return "delta-flat";
+    const good = invert ? d < 0 : d > 0;
+    return good ? "delta-good" : "delta-bad";
+  }
 
   function isOccupied(r) { return Boolean(r.name && r.name.trim()); }
   function isPaid(r) { return r.paidMonth === ymStr; }
@@ -1050,6 +1186,143 @@ body {
     document.getElementById("confirmYesBtn").textContent = yesLabel || "확인";
     confirmAction = fn;
     document.getElementById("confirmSheet").classList.add("open");
+  }
+
+  function renderHistory() {
+    const compareEl = document.getElementById("historyCompare");
+    const listEl = document.getElementById("historyList");
+    compareEl.textContent = "";
+    listEl.textContent = "";
+
+    const history = getHistory().slice().sort((a, b) => String(a.month).localeCompare(String(b.month)));
+    const live = currentMonthSnapshot();
+
+    const prevRecords = history.filter(h => String(h.month) < ymStr);
+    const base = prevRecords.length ? prevRecords[prevRecords.length - 1] : null;
+
+    if (!base) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.style.padding = "14px 8px";
+      em.textContent = "지난달 장부가 아직 없어요. '이번 달 장부 저장'을 누르면 월별 장부에 쌓이고 다음 달부터 비교돼요.";
+      compareEl.appendChild(em);
+    } else {
+      const cap = document.createElement("div");
+      cap.className = "hist-cap";
+      cap.textContent = "이번 달(" + monthOnly(ymStr) + ") vs " + monthLabel(base.month);
+      compareEl.appendChild(cap);
+
+      const rows = [
+        { k: "받은 월세", now: live.collected, before: Number(base.collected) || 0, invert: false },
+        { k: "나간 돈", now: live.expenses, before: Number(base.expenses) || 0, invert: true },
+        { k: "남은 돈", now: live.net, before: Number(base.net) || 0, invert: false }
+      ];
+      const baseIsPrev = base.month === prevMonthOf(ymStr);
+      const baseWord = baseIsPrev ? "지난달" : monthLabel(base.month);
+      rows.forEach(item => {
+        const diff = item.now - item.before;
+        const row = document.createElement("div");
+        row.className = "row hist-row";
+        const main = document.createElement("div");
+        main.className = "row-main";
+        const t = document.createElement("div");
+        t.className = "row-title";
+        t.textContent = item.k;
+        const sub = document.createElement("div");
+        sub.className = "row-sub";
+        sub.textContent = monthLabel(base.month) + " " + won(item.before) + "원";
+        main.appendChild(t);
+        main.appendChild(sub);
+        const right = document.createElement("div");
+        right.className = "hist-val";
+        const val = document.createElement("strong");
+        val.textContent = won(item.now) + "원";
+        const delta = document.createElement("span");
+        delta.className = deltaClass(diff, item.invert);
+        delta.textContent = diff === 0 ? (baseWord + "과 같아요") : (baseWord + "보다 " + signedWon(diff));
+        right.appendChild(val);
+        right.appendChild(delta);
+        row.appendChild(main);
+        row.appendChild(right);
+        compareEl.appendChild(row);
+      });
+    }
+
+    const head = document.createElement("div");
+    head.className = "hist-cap";
+    head.style.marginTop = "14px";
+    head.textContent = "월별 장부 (최근 순)";
+    listEl.appendChild(head);
+
+    if (!history.length) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.style.padding = "14px 8px";
+      em.textContent = "저장된 월별 장부가 없어요.";
+      listEl.appendChild(em);
+      return;
+    }
+
+    history.slice().reverse().forEach(h => {
+      const idx = history.indexOf(h);
+      const prev = idx > 0 ? history[idx - 1] : null;
+      const card = document.createElement("div");
+      card.className = "hist-card";
+
+      const top = document.createElement("div");
+      top.className = "hist-month";
+      const m = document.createElement("span");
+      m.textContent = monthLabel(h.month);
+      top.appendChild(m);
+      if (h.month === ymStr) {
+        const tag = document.createElement("span");
+        tag.className = "tag tag-green";
+        tag.textContent = "이번 달";
+        top.appendChild(tag);
+      } else if (h.month === prevMonthOf(ymStr)) {
+        const tag = document.createElement("span");
+        tag.className = "tag tag-gray";
+        tag.textContent = "지난달";
+        top.appendChild(tag);
+      }
+      const netEl = document.createElement("span");
+      netEl.className = "hist-net";
+      netEl.textContent = "남은 돈 " + won(h.net) + "원";
+      top.appendChild(netEl);
+      card.appendChild(top);
+
+      const sub = document.createElement("div");
+      sub.className = "row-sub";
+      sub.textContent = "받은 월세 " + won(h.collected) + "원 · 나간 돈 " + won(h.expenses) + "원";
+      card.appendChild(sub);
+
+      const info = document.createElement("div");
+      info.className = "row-sub";
+      info.textContent = "입실 " + (Number(h.occupied) || 0) + "/" + (Number(h.totalRooms) || 0) + " · 미납 " + won(h.unpaid) + "원";
+      card.appendChild(info);
+
+      if (prev) {
+        const dl = document.createElement("div");
+        dl.className = "hist-deltas";
+        const k = document.createElement("span");
+        k.className = "hist-k";
+        k.textContent = (prevMonthOf(h.month) === prev.month ? "지난달" : monthLabel(prev.month)) + " 대비";
+        dl.appendChild(k);
+        const items = [
+          { k: "받은 월세", d: (Number(h.collected) || 0) - (Number(prev.collected) || 0), invert: false },
+          { k: "나간 돈", d: (Number(h.expenses) || 0) - (Number(prev.expenses) || 0), invert: true },
+          { k: "남은 돈", d: (Number(h.net) || 0) - (Number(prev.net) || 0), invert: false }
+        ];
+        items.forEach(item => {
+          const s = document.createElement("span");
+          s.className = deltaClass(item.d, item.invert);
+          s.textContent = item.k + " " + signedWon(item.d);
+          dl.appendChild(s);
+        });
+        card.appendChild(dl);
+      }
+      listEl.appendChild(card);
+    });
   }
 
   function render() {
@@ -1527,6 +1800,8 @@ body {
       });
     }
 
+    renderHistory();
+
     ["today", "rooms", "rent", "expense"].forEach(t => {
       document.getElementById("view-" + t).classList.toggle("hidden", currentTab !== t);
     });
@@ -1578,6 +1853,7 @@ body {
     document.getElementById("roomSheetTitle").textContent = no + "호 관리";
     document.getElementById("fName").value = r.name || "";
     document.getElementById("fPhone").value = r.phone || "";
+    document.getElementById("fEmergencyPhone").value = r.emergencyPhone || "";
     document.getElementById("fBaseRent").value = r.baseRent ?? r.rent ?? 450000;
     document.getElementById("fDiscount").value = r.discount || 0;
     document.getElementById("fStart").value = r.start || "";
@@ -1619,6 +1895,7 @@ body {
     const data = {
       name: document.getElementById("fName").value.trim(),
       phone: document.getElementById("fPhone").value.trim(),
+      emergencyPhone: document.getElementById("fEmergencyPhone").value.trim(),
       baseRent: normMoney(document.getElementById("fBaseRent").value),
       discount: normMoney(document.getElementById("fDiscount").value),
       deposit: normMoney(document.getElementById("fDeposit").value),
@@ -1849,15 +2126,22 @@ body {
   });
 
   document.getElementById("newMonthResetBtn").addEventListener("click", () => {
-    askConfirm("새 달 시작", "모든 호실의 이번 달 월세를 '미납' 상태로 바꿀까요?", "바꾸기", () => {
+    askConfirm("새 달 시작", "이번 달 장부를 월별 장부에 저장하고, 모든 호실의 이번 달 월세를 '미납' 상태로 바꿀까요?", "바꾸기", () => {
+      saveMonthSnapshot(currentMonthSnapshot());
       getRoomList().forEach(no => {
         const r = getRoom(no);
         r.paidMonth = "";
         saveRoom(no, r);
       });
       render();
-      showToast("새 달 월세 상태를 초기화했어요");
+      showToast("이번 달 장부를 저장하고 새 달 월세를 초기화했어요");
     });
+  });
+
+  document.getElementById("saveMonthBtn").addEventListener("click", () => {
+    saveMonthSnapshot(currentMonthSnapshot());
+    render();
+    showToast(monthLabel(ymStr) + " 장부를 저장했어요");
   });
 
   function clearSampleAndRooms() {
@@ -1873,6 +2157,7 @@ body {
     writeJSON(K_EXP, []);
     writeJSON(K_DEPLOG, []);
     writeJSON(K_CARES, []);
+    writeJSON(K_HISTORY, []);
     render();
     showToast("예시를 비웠어요. 이제 호실을 눌러 입력해 보세요!");
   }
@@ -1886,7 +2171,7 @@ body {
 
   document.getElementById("exportJsonBtn").addEventListener("click", () => {
     const payload = {
-      meta: getMeta(), roomList: getRoomList(), rooms: {}, expenses: getExpenses(), depLogs: getDepLogs(), cares: getCares(), exportedAt: new Date().toISOString()
+      meta: getMeta(), roomList: getRoomList(), rooms: {}, expenses: getExpenses(), depLogs: getDepLogs(), cares: getCares(), history: getHistory(), exportedAt: new Date().toISOString()
     };
     payload.roomList.forEach(no => { payload.rooms[no] = getRoom(no); });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1902,7 +2187,7 @@ body {
   });
 
   document.getElementById("exportCsvBtn").addEventListener("click", () => {
-    const header = ["호실", "입실자", "방종류", "정가", "할인", "실월세", "보증금", "입금여부", "결제수단", "만기일", "메모"];
+    const header = ["호실", "입실자", "연락처", "비상연락처", "방종류", "정가", "할인", "실월세", "보증금", "입금여부", "결제수단", "만기일", "메모"];
     const rows = [header];
     getRoomList().forEach(no => {
       const r = getRoom(no);
@@ -1910,6 +2195,8 @@ body {
       rows.push([
         no,
         r.name || "",
+        r.phone || "",
+        r.emergencyPhone || "",
         roomTypeOf(r),
         Number(r.baseRent ?? r.rent) || 0,
         Number(r.discount) || 0,
@@ -1948,6 +2235,7 @@ body {
         writeJSON(K_EXP, Array.isArray(data.expenses) ? data.expenses : []);
         writeJSON(K_DEPLOG, Array.isArray(data.depLogs) ? data.depLogs : []);
         writeJSON(K_CARES, Array.isArray(data.cares) ? data.cares : []);
+        writeJSON(K_HISTORY, Array.isArray(data.history) ? data.history.filter(h => h && typeof h.month === "string") : []);
         localStorage.setItem(K_INIT, "1");
         document.getElementById("setSheet").classList.remove("open");
         render();
@@ -1973,6 +2261,113 @@ body {
   });
   document.getElementById("closeSmsBtn").addEventListener("click", () => {
     document.getElementById("smsSheet").classList.remove("open");
+  });
+
+  const GUIDE_STEPS = [
+    {
+      no: "1",
+      title: "처음 시작",
+      lines: [
+        "처음 열면 예시 입실자와 지출이 채워져 있어요. 내 고시원으로 쓰려면 맨 위 노란 띄의 '비우고 시작'을 누르세요.",
+        "호실 번호는 '설정 → 호실 새로 만들기'에서 시작 번호와 끝 번호를 넣고 '호실 추가하기'를 누르면 한 번에 만들어져요. (예: 201 ~ 215)",
+        "필요 없는 호실은 '설정 → 호실 삭제하기'에서 호실을 고르고 '호실 삭제하기'를 누르면 돼요."
+      ]
+    },
+    {
+      no: "2",
+      title: "입실 · 할인 · 연장 (호실 탭)",
+      lines: [
+        "'호실' 탭에서 방을 누르면 관리 창이 열려요.",
+        "입실자 이름, 연락처, 비상연락처를 적고 원래 금액(정가)과 할인 금액을 넣으면 실제 받을 월세가 바로 계산돼요.",
+        "만기일을 넣고 '+1개월 연장', '+3개월 연장' 버튼을 누를 수 있어요. 방을 비울 때는 '퇴실·보증금 정산'을 누르세요.",
+        "빈방이 되면 청소 상태를 '청소 전' 또는 '청소 완료'로 바꿔 두세요. '호실' 탭에서 한눈에 보여요."
+      ]
+    },
+    {
+      no: "3",
+      title: "월세 입금 · 안내문자 · 보증금 (월세 탭)",
+      lines: [
+        "'월세' 탭에서 안 들어온 방을 보고 수납 수단(계좌이체·현금·현금영수증·카드)을 고른 뒤 '입금 확인'을 누르면 완납으로 바뀌어요. 잘못 눌렀으면 '미납으로 되돌리기'를 누르세요.",
+        "'안내 문자'를 누르면 보낼 문장이 나와요. 문장을 길게 눌러 복사한 뒤 문자로 보내세요.",
+        "'보증금 정산'에서는 보관 중인 보증금과 돌려준 내역을 볼 수 있어요. 퇴실 시 차감액은 방 관리 창의 '퇴실 시 차감'에 적어요."
+      ]
+    },
+    {
+      no: "4",
+      title: "지출 · 수리 · 백업 (지출/설정)",
+      lines: [
+        "'지출' 탭의 '추가'로 건물 월세, 전기·수도 같은 나간 돈을 적으면 남은 돈이 자동으로 계산돼요.",
+        "같은 '지출' 탭에서 이번 달을 지난달과 비교할 수 있어요. '이번 달 장부 저장'을 누르면 월별 장부에 남고, '설정 → 새 달 시작'을 누르면 이번 달 장부가 자동 저장되고 월세가 모두 미납으로 바뀌어요.",
+        "'시설 수리 · 점검 메모'에 고칠 곳을 적고, 누르면 완료로 바뀌어요.",
+        "'설정'에서 '파일로 저장'으로 백업하고, '불러오기'로 되돌리며, '엑셀(CSV)로 저장'으로 현황표를 만들 수 있어요."
+      ]
+    }
+  ];
+  let guideStep = 0;
+
+  function renderGuide() {
+    const chips = document.getElementById("guideStepChips");
+    chips.textContent = "";
+    GUIDE_STEPS.forEach((s, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "guide-step" + (i === guideStep ? " active" : "");
+      b.textContent = s.no;
+      b.setAttribute("aria-label", s.no + "단계 " + s.title);
+      b.addEventListener("click", () => { guideStep = i; renderGuide(); });
+      chips.appendChild(b);
+    });
+
+    const body = document.getElementById("guideStepBody");
+    body.textContent = "";
+    const s = GUIDE_STEPS[guideStep];
+    const kicker = document.createElement("div");
+    kicker.className = "guide-kicker";
+    kicker.textContent = s.no + "단계 / " + GUIDE_STEPS.length + "단계";
+    const title = document.createElement("div");
+    title.className = "guide-title";
+    title.textContent = s.title;
+    const ul = document.createElement("ul");
+    ul.className = "guide-lines";
+    s.lines.forEach(line => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      ul.appendChild(li);
+    });
+    body.appendChild(kicker);
+    body.appendChild(title);
+    body.appendChild(ul);
+
+    document.getElementById("guidePrevBtn").textContent = guideStep === 0 ? "닫기" : "이전";
+    document.getElementById("guideNextBtn").textContent = guideStep === GUIDE_STEPS.length - 1 ? "다 했어요" : "다음";
+  }
+
+  function openGuide(step) {
+    guideStep = typeof step === "number" ? step : 0;
+    renderGuide();
+    document.getElementById("guideSheet").classList.add("open");
+  }
+
+  document.getElementById("openGuideBtn").addEventListener("click", () => openGuide(0));
+  document.getElementById("settingsGuideBtn").addEventListener("click", () => openGuide(0));
+  document.getElementById("closeGuideSheet").addEventListener("click", () => {
+    document.getElementById("guideSheet").classList.remove("open");
+  });
+  document.getElementById("guidePrevBtn").addEventListener("click", () => {
+    if (guideStep === 0) {
+      document.getElementById("guideSheet").classList.remove("open");
+      return;
+    }
+    guideStep -= 1;
+    renderGuide();
+  });
+  document.getElementById("guideNextBtn").addEventListener("click", () => {
+    if (guideStep >= GUIDE_STEPS.length - 1) {
+      document.getElementById("guideSheet").classList.remove("open");
+      return;
+    }
+    guideStep += 1;
+    renderGuide();
   });
 
   seedSampleIfNeeded();
