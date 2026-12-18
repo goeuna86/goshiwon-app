@@ -138,7 +138,7 @@ body {
   margin-bottom: 14px;
 }
 .hero-card {
-  background: #142822 url(_platform/backdrops/c2.jpg) center / cover;
+  background: #142822;
   color: #FFFFFF;
   border-radius: 20px;
   padding: 20px;
@@ -281,6 +281,21 @@ body {
   text-overflow: ellipsis;
 }
 .room-meta { font-size: 13px; color: var(--quiet); margin-top: 2px; }
+.room-next {
+  margin-top: 6px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: var(--green-bg);
+  color: var(--green);
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 700;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.next-sep { height: 1px; background: var(--fill); margin: 18px 0 14px; }
+.next-title { font-size: 16px; font-weight: 800; }
+.next-hint { font-size: 13px; color: var(--quiet); margin: 3px 0 12px; }
 
 .btn {
   appearance: none;
@@ -550,6 +565,14 @@ body {
       <span class="care-banner-go">보기</span>
     </button>
 
+    <div class="card" id="todayNextCard">
+      <div class="sec-head">
+        <div class="sec-title">📅 3일 안에 들어오는 다음 예약</div>
+        <div class="sec-count" id="todayNextCount">0곳</div>
+      </div>
+      <div id="todayNextList"></div>
+    </div>
+
     <div class="card">
       <div class="sec-head">
         <div class="sec-title">월세 아직 안 들어온 방</div>
@@ -579,6 +602,7 @@ body {
       <button class="chip" data-filter="dirty" type="button">청소 전</button>
       <button class="chip" data-filter="unpaid" type="button">미납</button>
       <button class="chip" data-filter="expiring" type="button">만기 임박</button>
+      <button class="chip" data-filter="next" type="button">예약 있음</button>
     </div>
     <div class="room-grid" id="roomGrid"></div>
   </section>
@@ -785,6 +809,41 @@ body {
       <label for="fMemo">메모</label>
       <input id="fMemo" type="text" placeholder="예: 첫 달 5만 할인, 1개월 연장">
     </div>
+
+    <div class="next-sep"></div>
+    <div class="next-title">📅 다음 예약자 (예약 대기)</div>
+    <div class="next-hint">다음에 들어올 분이 있으면 적어 두세요. 아래 '저장하기'를 누르면 함께 저장돼요.</div>
+    <div class="field">
+      <label for="nrName">예약자 이름</label>
+      <input id="nrName" type="text" placeholder="예: 홍길동">
+    </div>
+    <div class="field">
+      <label for="nrPhone">예약자 연락처</label>
+      <input id="nrPhone" type="tel" placeholder="010-0000-0000">
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="nrStart">입실 예정일</label>
+        <input id="nrStart" type="date">
+      </div>
+      <div class="field">
+        <label for="nrEnd">퇴실 예정일</label>
+        <input id="nrEnd" type="date">
+      </div>
+    </div>
+    <div class="field">
+      <label for="nrDeposit">예약금 (원)</label>
+      <input id="nrDeposit" type="number" inputmode="numeric" placeholder="200000">
+    </div>
+    <div class="field">
+      <label for="nrMemo">예약 메모</label>
+      <input id="nrMemo" type="text" placeholder="예: 오후 2시 입실, 주차 안내 필요">
+    </div>
+    <div class="sheet-btns" style="margin-top:4px; margin-bottom:18px; flex-direction:column">
+      <button class="btn btn-key btn-block" id="promoteNextBtn" type="button">이 예약자로 입실 처리</button>
+      <button class="btn btn-red btn-block" id="clearNextBtn" type="button">예약 비우기</button>
+    </div>
+
     <div class="sheet-btns">
       <button class="btn btn-red" id="vacateRoomBtn" type="button">퇴실·보증금 정산</button>
       <button class="btn btn-key" id="saveRoomBtn" type="button">저장하기</button>
@@ -1032,9 +1091,9 @@ body {
 
     const samples = {
       "201": { name: "김민수", phone: "010-1234-5678", baseRent: 480000, discount: 30000, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -40), end: addDays(today, 20), payDay: 10, paidMonth: ymStr, memo: "첫 달 3만 할인" },
-      "202": { name: "이영희", phone: "010-2345-6789", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -25), end: addDays(today, 5), payDay: 15, paidMonth: "", memo: "만기 연장 확인" },
+      "202": { name: "이영희", phone: "010-2345-6789", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -25), end: addDays(today, 5), payDay: 15, paidMonth: "", memo: "만기 연장 확인", nextRes: { name: "김도윤", phone: "010-5555-2202", start: addDays(today, 6), end: addDays(today, 36), deposit: 200000, memo: "이영희님 퇴실 후 입실" } },
       "203": { name: "박철수", phone: "010-3456-7890", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -60), end: addDays(today, 30), payDay: 20, paidMonth: ymStr, memo: "" },
-      "204": { name: "", phone: "", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: "", end: "", payDay: 1, paidMonth: "", memo: "청소 완료" },
+      "204": { name: "", phone: "", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: "", end: "", payDay: 1, paidMonth: "", memo: "청소 완료", nextRes: { name: "박서연", phone: "010-5555-2204", start: addDays(today, 2), end: addDays(today, 32), deposit: 200000, memo: "오후 2시 입실 예정" } },
       "205": { name: "정수진", phone: "010-4567-8901", baseRent: 500000, discount: 50000, deposit: 300000, depStatus: "held", depDeduct: 0, start: addDays(today, -15), end: addDays(today, 45), payDay: 5, paidMonth: "", memo: "장기 5만 할인" },
       "206": { name: "최현우", phone: "010-5678-9012", baseRent: 420000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 30000, start: addDays(today, -88), end: addDays(today, 2), payDay: 1, paidMonth: ymStr, memo: "퇴실 청소비 3만 차감 예정" },
       "207": { name: "한지민", phone: "010-6789-0123", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -10), end: addDays(today, 50), payDay: 10, paidMonth: ymStr, memo: "" },
@@ -1082,7 +1141,12 @@ body {
 
   function getMeta() { return readJSON(K_META, { name: "우리 고시원", isSample: false }); }
   function getRoomList() { return readJSON(K_ROOMS, []); }
-  function getRoom(no) { return readJSON(K_ROOM_PREFIX + no, emptyRoom()); }
+  function getRoom(no) {
+    const r = readJSON(K_ROOM_PREFIX + no, emptyRoom());
+    if (!r || typeof r !== "object") return emptyRoom();
+    if (r.nextRes && typeof r.nextRes !== "object") delete r.nextRes;
+    return r;
+  }
   function saveRoom(no, data) { writeJSON(K_ROOM_PREFIX + no, data); }
   function getExpenses() { return readJSON(K_EXP, []); }
   function getDepLogs() { return readJSON(K_DEPLOG, []); }
@@ -1162,6 +1226,50 @@ body {
     if (!isOccupied(r) || !r.end) return false;
     const dl = daysLeft(r.end);
     return dl !== null && dl <= 14;
+  }
+
+  function hasNextRes(r) {
+    const n = r && r.nextRes;
+    if (!n || typeof n !== "object") return false;
+    return Boolean(
+      String(n.name || "").trim() || String(n.phone || "").trim() || n.start || n.end ||
+      Number(n.deposit) > 0 || String(n.memo || "").trim()
+    );
+  }
+  function nextResName(n) {
+    return String((n && n.name) || "").trim() || "예약자";
+  }
+  function shortDate(ymd) {
+    const s = String(ymd || "");
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return s;
+    const yearPrefix = m[1] === todayStr.slice(0, 4) ? "" : m[1].slice(2) + ".";
+    return yearPrefix + Number(m[2]) + "/" + Number(m[3]);
+  }
+  function nextResSummary(n) {
+    if (!n) return "";
+    const base = "📅 다음: " + nextResName(n);
+    return n.start ? base + " · " + shortDate(n.start) + " 입실" : base;
+  }
+  function readNextResForm() {
+    const name = document.getElementById("nrName").value.trim();
+    const phone = document.getElementById("nrPhone").value.trim();
+    const start = document.getElementById("nrStart").value;
+    const end = document.getElementById("nrEnd").value;
+    const depositRaw = document.getElementById("nrDeposit").value;
+    const deposit = depositRaw === "" ? 0 : normMoney(depositRaw);
+    const memo = document.getElementById("nrMemo").value.trim();
+    if (!name && !phone && !start && !end && !memo && !(deposit > 0)) return null;
+    return { name, phone, start, end, deposit, memo };
+  }
+  function fillNextResForm(n) {
+    const nr = n && typeof n === "object" ? n : {};
+    document.getElementById("nrName").value = nr.name || "";
+    document.getElementById("nrPhone").value = nr.phone || "";
+    document.getElementById("nrStart").value = nr.start || "";
+    document.getElementById("nrEnd").value = nr.end || "";
+    document.getElementById("nrDeposit").value = Number(nr.deposit) > 0 ? nr.deposit : "";
+    document.getElementById("nrMemo").value = nr.memo || "";
   }
 
   let currentTab = sessionStorage.getItem("gw:tab") || "today";
@@ -1356,6 +1464,50 @@ body {
         "시설 수리 · 점검 " + openCares.length + "건 처리 중";
     }
 
+    // Upcoming next reservations (today ~ 3 days ahead)
+    const upcomingNext = rooms
+      .filter(r => hasNextRes(r) && r.nextRes.start && daysLeft(r.nextRes.start) !== null && daysLeft(r.nextRes.start) <= 3)
+      .map(r => ({ r, dl: daysLeft(r.nextRes.start) }))
+      .sort((a, b) => String(a.r.nextRes.start).localeCompare(String(b.r.nextRes.start)));
+    document.getElementById("todayNextCount").textContent = upcomingNext.length + "곳";
+    const todayNextList = document.getElementById("todayNextList");
+    todayNextList.textContent = "";
+    if (!upcomingNext.length) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.textContent = "3일 안에 입실 예정인 다음 예약자가 없어요.";
+      todayNextList.appendChild(em);
+    } else {
+      upcomingNext.forEach(item => {
+        const r = item.r;
+        const dl = item.dl;
+        const n = r.nextRes;
+        const row = document.createElement("div");
+        row.className = "row";
+        row.addEventListener("click", () => openRoomModal(r.no));
+        const main = document.createElement("div");
+        main.className = "row-main";
+        const t = document.createElement("div");
+        t.className = "row-title";
+        t.textContent = r.no + "호 · " + nextResName(n);
+        const badge = document.createElement("span");
+        badge.className = "tag " + (dl < 0 ? "tag-red" : (dl === 0 ? "tag-green" : "tag-amber"));
+        badge.textContent = dl < 0 ? "입실일 지남" : (dl === 0 ? "오늘 입실" : dl + "일 후 입실");
+        t.appendChild(badge);
+        const sub = document.createElement("div");
+        sub.className = "row-sub";
+        let line = "입실 " + n.start;
+        if (n.phone) line += " · " + n.phone;
+        if (Number(n.deposit) > 0) line += " · 예약금 " + won(n.deposit) + "원";
+        if (n.memo) line += " · " + n.memo;
+        sub.textContent = line;
+        main.appendChild(t);
+        main.appendChild(sub);
+        row.appendChild(main);
+        todayNextList.appendChild(row);
+      });
+    }
+
     document.getElementById("heroMonthLabel").textContent = (today.getMonth() + 1) + "월 받은 월세";
     document.getElementById("heroCollected").textContent = won(collected);
     document.getElementById("heroUnpaid").textContent = won(unpaidSum) + "원";
@@ -1456,7 +1608,8 @@ body {
     const q = roomQuery.trim().toLowerCase();
     const filteredRooms = rooms.filter(r => {
       if (q) {
-        const hay = (r.no + "호 " + (r.name || "")).toLowerCase();
+        const nextName = hasNextRes(r) ? (r.nextRes.name || "") : "";
+        const hay = (r.no + "호 " + (r.name || "") + " 다음예약 " + nextName).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (roomFilter === "occupied") return isOccupied(r);
@@ -1464,6 +1617,7 @@ body {
       if (roomFilter === "dirty") return !isOccupied(r) && r.clean === "dirty";
       if (roomFilter === "unpaid") return isOccupied(r) && !isPaid(r);
       if (roomFilter === "expiring") return isExpiring(r);
+      if (roomFilter === "next") return hasNextRes(r);
       return true;
     });
     if (!filteredRooms.length) {
@@ -1521,6 +1675,12 @@ body {
         }
         body.appendChild(tenant);
         body.appendChild(metaEl);
+        if (hasNextRes(r)) {
+          const nextEl = document.createElement("div");
+          nextEl.className = "room-next";
+          nextEl.textContent = nextResSummary(r.nextRes);
+          body.appendChild(nextEl);
+        }
 
         tile.appendChild(top);
         tile.appendChild(body);
@@ -1866,6 +2026,7 @@ body {
     document.getElementById("fMemo").value = r.memo || "";
     document.getElementById("fRoomType").value = roomTypeOf(r);
     document.getElementById("fPayMethod").value = payMethodOf(r);
+    fillNextResForm(r.nextRes);
     updateModalPreviews();
     document.getElementById("roomSheet").classList.add("open");
   }
@@ -1909,6 +2070,12 @@ body {
       roomType: document.getElementById("fRoomType").value,
       payMethod: document.getElementById("fPayMethod").value || "계좌이체"
     };
+    const nr = readNextResForm();
+    if (nr) {
+      if (!nr.name) { showToast("다음 예약자 이름을 입력해 주세요"); return; }
+      if (nr.start && nr.end && nr.end < nr.start) { showToast("다음 예약 퇴실 예정일이 입실 예정일보다 빨라요"); return; }
+      data.nextRes = nr;
+    }
     saveRoom(editingRoomNo, data);
     document.getElementById("roomSheet").classList.remove("open");
     render();
@@ -1928,6 +2095,8 @@ body {
       const er = emptyRoom(base);
       er.roomType = document.getElementById("fRoomType").value;
       er.payMethod = document.getElementById("fPayMethod").value || "계좌이체";
+      const nrKeep = readNextResForm();
+      if (nrKeep) er.nextRes = nrKeep;
       saveRoom(no, er);
       document.getElementById("roomSheet").classList.remove("open");
       render();
@@ -1948,12 +2117,74 @@ body {
         const er = emptyRoom(base, "dirty");
         er.roomType = document.getElementById("fRoomType").value;
         er.payMethod = document.getElementById("fPayMethod").value || "계좌이체";
+        const nrKeep = readNextResForm();
+        if (nrKeep) er.nextRes = nrKeep;
         saveRoom(no, er);
         document.getElementById("roomSheet").classList.remove("open");
         render();
         showToast(no + "호 퇴실 처리 · 청소 전으로 바꿨어요");
       }
     );
+  });
+
+  document.getElementById("promoteNextBtn").addEventListener("click", () => {
+    if (!editingRoomNo) return;
+    const no = editingRoomNo;
+    const nr = readNextResForm();
+    if (!nr || !nr.name) { showToast("다음 예약자 이름을 먼저 입력해 주세요"); return; }
+    if (nr.start && nr.end && nr.end < nr.start) { showToast("퇴실 예정일이 입실 예정일보다 빨라요"); return; }
+
+    const apply = () => {
+      const cur = getRoom(no);
+      const next = {
+        ...cur,
+        name: nr.name,
+        phone: nr.phone,
+        emergencyPhone: "",
+        start: nr.start,
+        end: nr.end,
+        baseRent: Number(cur.baseRent ?? cur.rent) || 450000,
+        deposit: nr.deposit > 0 ? nr.deposit : 200000,
+        depStatus: "held",
+        depDeduct: 0,
+        paidMonth: "",
+        clean: "clean",
+        memo: nr.memo || ""
+      };
+      delete next.nextRes;
+      saveRoom(no, next);
+      document.getElementById("roomSheet").classList.remove("open");
+      render();
+      showToast(no + "호 " + nr.name + "님 입실 처리했어요");
+    };
+
+    const currentName = document.getElementById("fName").value.trim();
+    if (currentName) {
+      askConfirm(
+        no + "호 입실 처리",
+        "지금 " + currentName + "님이 입실자로 적혀 있어요. 이 내용을 지우고 다음 예약자 " + nr.name + "님으로 입실 처리할까요? (보증금 반환 기록은 남지 않아요)",
+        "입실 처리",
+        apply
+      );
+    } else {
+      apply();
+    }
+  });
+
+  document.getElementById("clearNextBtn").addEventListener("click", () => {
+    if (!editingRoomNo) return;
+    const no = editingRoomNo;
+    const cur = getRoom(no);
+    const hasForm = Boolean(readNextResForm());
+    if (!hasNextRes(cur) && !hasForm) { showToast("비울 예약이 없어요"); return; }
+    if (cur.nextRes) {
+      const copy = Object.assign({}, cur);
+      delete copy.nextRes;
+      saveRoom(no, copy);
+    }
+    fillNextResForm(null);
+    render();
+    showToast(no + "호 다음 예약을 비웠어요");
   });
 
   document.querySelectorAll(".tab-btn").forEach(b => {
@@ -2186,11 +2417,12 @@ body {
   });
 
   document.getElementById("exportCsvBtn").addEventListener("click", () => {
-    const header = ["호실", "입실자", "연락처", "비상연락처", "방종류", "정가", "할인", "실월세", "보증금", "입금여부", "결제수단", "만기일", "메모"];
+    const header = ["호실", "입실자", "연락처", "비상연락처", "방종류", "정가", "할인", "실월세", "보증금", "입금여부", "결제수단", "만기일", "메모", "다음 예약자", "다음 예약 연락처", "다음 입실 예정일", "다음 퇴실 예정일", "다음 예약금", "다음 예약 메모"];
     const rows = [header];
     getRoomList().forEach(no => {
       const r = getRoom(no);
       const occ = isOccupied(r);
+      const nr = hasNextRes(r) ? r.nextRes : {};
       rows.push([
         no,
         r.name || "",
@@ -2204,7 +2436,13 @@ body {
         occ ? (isPaid(r) ? "완납" : "미납") : "빈방",
         occ ? payMethodOf(r) : "",
         r.end || "",
-        r.memo || ""
+        r.memo || "",
+        nr.name || "",
+        nr.phone || "",
+        nr.start || "",
+        nr.end || "",
+        Number(nr.deposit) > 0 ? Number(nr.deposit) : "",
+        nr.memo || ""
       ]);
     });
     const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
@@ -2269,7 +2507,8 @@ body {
       lines: [
         "처음 열면 예시 입실자와 지출이 채워져 있어요. 내 고시원으로 쓰려면 맨 위 노란 띠의 '비우고 시작'을 누르세요.",
         "호실 번호는 '설정 → 호실 새로 만들기'에서 시작 번호와 끝 번호를 넣고 '호실 추가하기'를 누르면 한 번에 만들어져요. (예: 201 ~ 215)",
-        "필요 없는 호실은 '설정 → 호실 삭제하기'에서 호실을 고르고 '호실 삭제하기'를 누르면 돼요."
+        "필요 없는 호실은 '설정 → 호실 삭제하기'에서 호실을 고르고 '호실 삭제하기'를 누르면 돼요.",
+        "'오늘' 탭 맨 위에는 3일 안에 입실 예정인 다음 예약자도 알려줘요."
       ]
     },
     {
@@ -2279,7 +2518,8 @@ body {
         "'호실' 탭에서 방을 누르면 관리 창이 열려요.",
         "입실자 이름, 연락처, 비상연락처를 적고 원래 금액(정가)과 할인 금액을 넣으면 실제 받을 월세가 바로 계산돼요.",
         "만기일을 넣고 '+1개월 연장', '+3개월 연장' 버튼을 누를 수 있어요. 방을 비울 때는 '퇴실·보증금 정산'을 누르세요.",
-        "빈방이 되면 청소 상태를 '청소 전' 또는 '청소 완료'로 바꿔 두세요. '호실' 탭에서 한눈에 보여요."
+        "빈방이 되면 청소 상태를 '청소 전' 또는 '청소 완료'로 바꿔 두세요. '호실' 탭에서 한눈에 보여요.",
+        "다음에 들어올 예약자가 있으면 방 관리 창 아래 '📅 다음 예약자'에 적어 두세요. 호실 타일에 '📅 다음: 이름 · 날짜 입실'로 보이고, 입실할 때 '이 예약자로 입실 처리'를 누르면 한 번에 옮겨져요."
       ]
     },
     {
