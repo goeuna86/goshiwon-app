@@ -384,18 +384,26 @@ body {
   color: var(--text);
   width: 100%;
   max-width: 480px;
-  max-height: 88vh;
+  max-height: 84vh;
+  max-height: 84dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 22px;
   padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
   box-shadow: 0 8px 28px rgb(0 0 0 / .18);
 }
 .sheet-head {
+  position: sticky;
+  top: -20px;
+  z-index: 5;
+  background: var(--card);
+  padding: 16px 18px 12px;
+  margin: -20px -18px 16px;
+  border-bottom: 1px solid var(--fill);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 16px;
 }
 .sheet-title { font-size: 20px; font-weight: 800; }
 .field { margin-bottom: 12px; }
@@ -887,7 +895,8 @@ body {
       <span>엑셀(CSV)로 저장</span>
     </button>
     <button class="btn btn-fill btn-block" id="newMonthResetBtn" type="button" style="margin-bottom:10px">새 달 시작 (월세 전부 미납으로)</button>
-    <button class="btn btn-red btn-block" id="clearAllBtn" type="button">모든 방 비우고 새로 시작</button>
+    <button class="btn btn-red btn-block" id="clearAllBtn" type="button" style="margin-bottom:12px">모든 방 비우고 새로 시작</button>
+    <button class="btn btn-key btn-block" onclick="document.getElementById('closeSetSheet').click()" type="button">닫기</button>
   </div>
 </div>
 
