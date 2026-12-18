@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="고시원 관리">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F6F7F9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>고시원 간편 관리</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #EEF0F3;
+  --text: #111214;
+  --quiet: #565B63;
+  --faint: #8C929C;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --red: #C62828;
+  --red-bg: #FDECEA;
+  --amber: #B25E00;
+  --amber-bg: #FFF3E0;
+  --green: #1B7A43;
+  --green-bg: #E7F6ED;
+  --tab-h: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .08);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --red: #FF7B7B;
+    --red-bg: rgb(255 90 90 / .16);
+    --amber: #FFB74D;
+    --amber-bg: rgb(255 183 77 / .16);
+    --green: #69D195;
+    --green-bg: rgb(105 209 149 / .16);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 20px);
+}
+.glyph { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.brand { display: flex; flex-direction: column; min-width: 0; }
+.brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.brand-sub { font-size: 13px; color: var(--quiet); margin-top: 2px; }
+
+.icon-btn {
+  appearance: none;
+  border: none;
+  background: var(--card);
+  color: var(--text);
+  min-width: 46px;
+  min-height: 46px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.icon-btn:active { transform: scale(.97); }
+
+.sample-bar {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sample-bar button {
+  appearance: none;
+  border: none;
+  background: var(--amber);
+  color: #FFFFFF;
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.hero-card {
+  background: #142822 url(_platform/backdrops/c2.jpg) center / cover;
+  color: #FFFFFF;
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.hero-label { font-size: 14px; color: rgb(255 255 255 / .78); font-weight: 600; }
+.hero-num { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; margin-top: 6px; }
+.hero-num .unit { font-size: 20px; font-weight: 600; color: rgb(255 255 255 / .78); margin-left: 3px; }
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+.hero-stat {
+  background: rgb(255 255 255 / .12);
+  border-radius: 12px;
+  padding: 10px;
+  min-width: 0;
+}
+.hero-stat-k { font-size: 12px; color: rgb(255 255 255 / .76); }
+.hero-stat-v { font-size: 17px; font-weight: 800; margin-top: 2px; }
+
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sec-title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.sec-count { font-size: 14px; color: var(--quiet); font-weight: 600; }
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--fill);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.row:last-child { margin-bottom: 0; }
+.row:active { transform: scale(.985); }
+.row-main { min-width: 0; flex: 1; }
+.row-title {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.row-sub { font-size: 13px; color: var(--quiet); margin-top: 2px; }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tag-red { background: var(--red-bg); color: var(--red); }
+.tag-amber { background: var(--amber-bg); color: var(--amber); }
+.tag-green { background: var(--green-bg); color: var(--green); }
+.tag-gray { background: var(--ground); color: var(--quiet); }
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  appearance: none;
+  border: none;
+  background: var(--card);
+  color: var(--quiet);
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.chip.active { background: var(--key); color: var(--on-key); }
+.chip:active { transform: scale(.97); }
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (min-width: 600px) {
+  .room-grid { grid-template-columns: repeat(4, 1fr); }
+}
+.room-tile {
+  appearance: none;
+  border: none;
+  text-align: left;
+  background: var(--card);
+  color: var(--text);
+  border-radius: 18px;
+  padding: 14px;
+  min-height: 102px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 120ms ease-out;
+}
+.room-tile:active { transform: scale(.97); }
+.room-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.room-no { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
+.dot-green { background: var(--green); }
+.dot-red { background: var(--red); }
+.dot-amber { background: var(--amber); }
+.dot-gray { background: var(--faint); }
+.room-tenant {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.room-meta { font-size: 13px; color: var(--quiet); margin-top: 2px; }
+
+.btn {
+  appearance: none;
+  border: none;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 120ms ease-out;
+}
+.btn:active { transform: scale(.97); }
+.btn-key { background: var(--key); color: var(--on-key); }
+.btn-fill { background: var(--fill); color: var(--text); }
+.btn-green { background: var(--green); color: #FFFFFF; }
+.btn-red { background: var(--red-bg); color: var(--red); }
+.btn-sm { min-height: 44px; padding: 0 13px; font-size: 14px; }
+.btn-block { width: 100%; }
+
+.rent-card {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 15px;
+  margin-bottom: 10px;
+}
+.rent-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rent-actions { display: flex; gap: 8px; margin-top: 12px; }
+.rent-actions .btn { flex: 1; }
+
+.tabbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background: var(--card);
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  z-index: 20;
+  box-shadow: 0 -4px 20px rgb(0 0 0 / .06);
+}
+.tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--quiet);
+  min-height: 52px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tab-btn.active { color: var(--text); background: var(--fill); }
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / .46);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+  padding: 12px;
+}
+.backdrop.open { display: flex; }
+@media (min-width: 600px) { .backdrop { align-items: center; } }
+.sheet {
+  background: var(--card);
+  color: var(--text);
+  width: 100%;
+  max-width: 480px;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 22px;
+  padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 8px 28px rgb(0 0 0 / .18);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.sheet-title { font-size: 20px; font-weight: 800; }
+.field { margin-bottom: 12px; }
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--quiet);
+  margin-bottom: 5px;
+}
+.field input, .field select {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.field input:focus, .field select:focus { outline: 2px solid var(--key); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sheet-btns { display: flex; gap: 8px; margin-top: 16px; }
+.sheet-btns .btn { flex: 1; }
+
+.calc-line {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.ext-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ext-row .btn { flex: 1; min-height: 44px; font-size: 14px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 18px);
+  transform: translateX(-50%) translateY(16px);
+  background: var(--key);
+  color: var(--on-key);
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+  z-index: 80;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.empty { text-align: center; padding: 24px 12px; color: var(--quiet); font-size: 15px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-name" id="brandName">행복고시원</div>
+      <div class="brand-sub" id="todayLabel"></div>
+    </div>
+    <button class="icon-btn" id="openSettingsBtn" type="button" aria-label="설정">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>
+      <span>설정</span>
+    </button>
+  </header>
+
+  <div class="sample-bar hidden" id="sampleBanner">
+    <span>예시 화면이에요. 내 고시원으로 바로 비울 수 있어요.</span>
+    <button id="clearSampleQuickBtn" type="button">비우고 시작</button>
+  </div>
+
+  <!-- TAB 1: 오늘 -->
+  <section id="view-today">
+    <div class="hero-card">
+      <div class="hero-label" id="heroMonthLabel">이번 달 받은 월세</div>
+      <div class="hero-num"><span id="heroCollected">0</span><span class="unit">원</span></div>
+      <div class="hero-grid">
+        <div class="hero-stat">
+          <div class="hero-stat-k">안 들어온 돈</div>
+          <div class="hero-stat-v" id="heroUnpaid">0원</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-k">입실 / 빈방</div>
+          <div class="hero-stat-v" id="heroOcc">0 / 0</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-k">남은 돈</div>
+          <div class="hero-stat-v" id="heroNet">0원</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">월세 아직 안 들어온 방</div>
+        <div class="sec-count" id="todayUnpaidCount">0곳</div>
+      </div>
+      <div id="todayUnpaidList"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">7일 안에 만기 · 연장 확인</div>
+        <div class="sec-count" id="todayExpiringCount">0곳</div>
+      </div>
+      <div id="todayExpiringList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 호실 -->
+  <section id="view-rooms" class="hidden">
+    <div class="field" style="margin-bottom:10px">
+      <input id="roomSearch" type="search" placeholder="호실 번호나 이름으로 찾기 (예: 205, 김민수)" style="background:var(--card)">
+    </div>
+    <div class="chips" id="roomFilters">
+      <button class="chip active" data-filter="all" type="button">전체</button>
+      <button class="chip" data-filter="occupied" type="button">입실 중</button>
+      <button class="chip" data-filter="vacant" type="button">빈방</button>
+      <button class="chip" data-filter="dirty" type="button">청소 전</button>
+      <button class="chip" data-filter="unpaid" type="button">미납</button>
+      <button class="chip" data-filter="expiring" type="button">만기 임박</button>
+    </div>
+    <div class="room-grid" id="roomGrid"></div>
+  </section>
+
+  <!-- TAB 3: 월세 · 보증금 -->
+  <section id="view-rent" class="hidden">
+    <div class="chips" id="rentFilters">
+      <button class="chip active" data-rfilter="unpaid" type="button">안 들어온 방</button>
+      <button class="chip" data-rfilter="paid" type="button">입금 완료</button>
+      <button class="chip" data-rfilter="deposit" type="button">보증금 정산</button>
+      <button class="chip" data-rfilter="all" type="button">전체 입실자</button>
+    </div>
+    <div id="rentList"></div>
+  </section>
+
+  <!-- TAB 4: 지출 -->
+  <section id="view-expense" class="hidden">
+    <div class="card">
+      <div class="sec-head"><div class="sec-title">이번 달 간단 계산</div></div>
+      <div class="row" style="cursor:default">
+        <div class="row-main"><div class="row-title">받은 월세</div></div>
+        <strong id="expIncomeText">0원</strong>
+      </div>
+      <div class="row" style="cursor:default">
+        <div class="row-main"><div class="row-title">나간 돈 합계</div></div>
+        <strong id="expTotalText" style="color:var(--red)">0원</strong>
+      </div>
+      <div class="row" style="cursor:default">
+        <div class="row-main"><div class="row-title">남은 돈</div></div>
+        <strong id="expNetText" style="font-size:19px">0원</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">이번 달 나간 돈</div>
+        <button class="btn btn-key btn-sm" id="addExpenseBtn" type="button">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+          <span>추가</span>
+        </button>
+      </div>
+      <div id="expenseList"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabbar" aria-label="메뉴">
+  <button class="tab-btn active" data-tab="today" type="button">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-home"></use></svg>
+    <span>오늘</span>
+  </button>
+  <button class="tab-btn" data-tab="rooms" type="button">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-grid"></use></svg>
+    <span>호실</span>
+  </button>
+  <button class="tab-btn" data-tab="rent" type="button">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-wallet"></use></svg>
+    <span>월세</span>
+  </button>
+  <button class="tab-btn" data-tab="expense" type="button">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-receipt"></use></svg>
+    <span>지출</span>
+  </button>
+</nav>
+
+<!-- Room Edit Sheet -->
+<div class="backdrop" id="roomSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="roomSheetTitle">201호</div>
+      <button class="icon-btn" id="closeRoomSheet" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="fName">입실자 이름 (비워두면 빈방)</label>
+      <input id="fName" type="text" placeholder="예: 김민수">
+    </div>
+    <div class="field">
+      <label for="fPhone">연락처</label>
+      <input id="fPhone" type="tel" placeholder="010-0000-0000">
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="fBaseRent">원래 금액 (정가)</label>
+        <input id="fBaseRent" type="number" inputmode="numeric" placeholder="450000">
+      </div>
+      <div class="field">
+        <label for="fDiscount">할인 금액</label>
+        <input id="fDiscount" type="number" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
+    <div class="calc-line">
+      <span>실제 받을 월세</span>
+      <span id="fFinalRentPreview">450,000원</span>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label for="fStart">입실일</label>
+        <input id="fStart" type="date">
+      </div>
+      <div class="field">
+        <label for="fEnd">만기(퇴실)일</label>
+        <input id="fEnd" type="date">
+      </div>
+    </div>
+    <div class="ext-row">
+      <button class="btn btn-fill" id="ext1mBtn" type="button">+1개월 연장</button>
+      <button class="btn btn-fill" id="ext3mBtn" type="button">+3개월 연장</button>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label for="fPayDay">매달 납부일 (1~31)</label>
+        <input id="fPayDay" type="number" inputmode="numeric" min="1" max="31" placeholder="25">
+      </div>
+      <div class="field">
+        <label for="fPaid">이번 달 월세</label>
+        <select id="fPaid">
+          <option value="0">아직 미납</option>
+          <option value="1">입금 완료</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label for="fDeposit">보증금</label>
+        <input id="fDeposit" type="number" inputmode="numeric" placeholder="200000">
+      </div>
+      <div class="field">
+        <label for="fDepStatus">보증금 상태</label>
+        <select id="fDepStatus">
+          <option value="held">보관 중</option>
+          <option value="unpaid">미수령</option>
+          <option value="returned">반환 완료</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="fDepDeduct">퇴실 시 차감 (청소비·미납 등)</label>
+      <input id="fDepDeduct" type="number" inputmode="numeric" placeholder="0">
+    </div>
+    <div class="calc-line">
+      <span>돌려줄 보증금</span>
+      <span id="fDepReturnPreview">200,000원</span>
+    </div>
+
+    <div class="field">
+      <label for="fClean">빈방 청소 상태</label>
+      <select id="fClean">
+        <option value="clean">청소 완료 (입실 가능)</option>
+        <option value="dirty">청소 전 (청소 필요)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fMemo">메모</label>
+      <input id="fMemo" type="text" placeholder="예: 첫 달 5만 할인, 1개월 연장">
+    </div>
+    <div class="sheet-btns">
+      <button class="btn btn-red" id="vacateRoomBtn" type="button">퇴실·보증금 정산</button>
+      <button class="btn btn-key" id="saveRoomBtn" type="button">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Expense Sheet -->
+<div class="backdrop" id="expSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">지출 추가</div>
+      <button class="icon-btn" id="closeExpSheet" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="eTitle">항목</label>
+      <input id="eTitle" type="text" placeholder="예: 건물 월세, 전기·수도, 청소">
+    </div>
+    <div class="field">
+      <label for="eAmount">금액 (원)</label>
+      <input id="eAmount" type="number" inputmode="numeric" placeholder="500000">
+    </div>
+    <div class="sheet-btns">
+      <button class="btn btn-fill" id="cancelExpBtn" type="button">취소</button>
+      <button class="btn btn-key" id="saveExpBtn" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Sheet -->
+<div class="backdrop" id="setSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">고시원 설정 · 백업</div>
+      <button class="icon-btn" id="closeSetSheet" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="sName">우리 고시원 이름</label>
+      <input id="sName" type="text" placeholder="예: 행복고시원">
+    </div>
+    <button class="btn btn-key btn-block" id="saveMetaBtn" type="button" style="margin-bottom:16px">이름 저장</button>
+
+    <div class="sec-head"><div class="sec-title" style="font-size:16px">호실 새로 만들기</div></div>
+    <div class="two-col">
+      <div class="field">
+        <label for="sRoomStart">시작 번호</label>
+        <input id="sRoomStart" type="number" inputmode="numeric" value="201">
+      </div>
+      <div class="field">
+        <label for="sRoomEnd">끝 번호</label>
+        <input id="sRoomEnd" type="number" inputmode="numeric" value="215">
+      </div>
+    </div>
+    <button class="btn btn-fill btn-block" id="addRoomRangeBtn" type="button" style="margin-bottom:16px">호실 추가하기</button>
+
+    <div class="sec-head"><div class="sec-title" style="font-size:16px">데이터 백업 · 초기화</div></div>
+    <div class="two-col" style="margin-bottom:10px">
+      <button class="btn btn-fill" id="exportJsonBtn" type="button">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>
+        <span>파일로 저장</span>
+      </button>
+      <label class="btn btn-fill" style="margin:0">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>
+        <span>불러오기</span>
+        <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none">
+      </label>
+    </div>
+    <button class="btn btn-fill btn-block" id="newMonthResetBtn" type="button" style="margin-bottom:10px">새 달 시작 (월세 전부 미납으로)</button>
+    <button class="btn btn-red btn-block" id="clearAllBtn" type="button">모든 방 비우고 새로 시작</button>
+  </div>
+</div>
+
+<!-- Confirm Sheet -->
+<div class="backdrop" id="confirmSheet">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title" id="confirmTitle">확인</div></div>
+    <p id="confirmMsg" style="margin:0 0 18px; color:var(--quiet); font-size:15px;"></p>
+    <div class="sheet-btns">
+      <button class="btn btn-fill" id="confirmNoBtn" type="button">취소</button>
+      <button class="btn btn-key" id="confirmYesBtn" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- SMS Preview Sheet -->
+<div class="backdrop" id="smsSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">안내 문자</div>
+      <button class="icon-btn" id="closeSmsSheet" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <p style="margin:0 0 10px; color:var(--quiet); font-size:14px;">아래 문장을 길게 눌러 복사해서 보내세요.</p>
+    <div id="smsBody" style="background:var(--fill); border-radius:14px; padding:14px; font-size:16px; line-height:1.5; user-select:all; -webkit-user-select:all;"></div>
+    <div class="sheet-btns">
+      <button class="btn btn-key" id="closeSmsBtn" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const K_INIT = "gw:init";
+  const K_META = "gw:meta";
+  const K_ROOMS = "gw:rooms";
+  const K_ROOM_PREFIX = "gw:room:";
+  const K_EXP = "gw:expenses";
+  const K_DEPLOG = "gw:deplog";
+
+  const today = new Date();
+  const todayStr = toYMD(today);
+  const ymStr = todayStr.slice(0, 7);
+
+  function toYMD(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+
+  function addDays(d, n) {
+    const c = new Date(d);
+    c.setDate(c.getDate() + n);
+    return toYMD(c);
+  }
+
+  function addMonthsYMD(ymd, months) {
+    const base = ymd ? new Date(ymd + "T00:00:00") : new Date(todayStr + "T00:00:00");
+    base.setMonth(base.getMonth() + months);
+    return toYMD(base);
+  }
+
+  function won(n) { return (Number(n) || 0).toLocaleString("ko-KR"); }
+  function normMoney(v) {
+    const n = Number(v) || 0;
+    return (n > 0 && n < 1000) ? n * 10000 : n;
+  }
+
+  function finalRent(r) {
+    const base = Number(r.baseRent ?? r.rent) || 0;
+    const disc = Number(r.discount) || 0;
+    return Math.max(0, base - disc);
+  }
+
+  function returnDeposit(r) {
+    return Math.max(0, (Number(r.deposit) || 0) - (Number(r.depDeduct) || 0));
+  }
+
+  function readJSON(k, fallback) {
+    try {
+      const v = localStorage.getItem(k);
+      return v ? JSON.parse(v) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+  function emptyRoom(baseRent, cleanState) {
+    return {
+      name: "", phone: "",
+      baseRent: baseRent || 450000, discount: 0,
+      deposit: 200000, depStatus: "held", depDeduct: 0,
+      clean: cleanState || "clean",
+      start: "", end: "", payDay: 1, paidMonth: "", memo: ""
+    };
+  }
+
+  function seedSampleIfNeeded() {
+    if (localStorage.getItem(K_INIT)) return;
+    writeJSON(K_META, { name: "행복고시원", isSample: true });
+    const rooms = [];
+    for (let i = 201; i <= 212; i++) rooms.push(String(i));
+    writeJSON(K_ROOMS, rooms);
+
+    const samples = {
+      "201": { name: "김민수", phone: "010-1234-5678", baseRent: 480000, discount: 30000, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -40), end: addDays(today, 20), payDay: 10, paidMonth: ymStr, memo: "첫 달 3만 할인" },
+      "202": { name: "이영희", phone: "010-2345-6789", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -25), end: addDays(today, 5), payDay: 15, paidMonth: "", memo: "만기 연장 확인" },
+      "203": { name: "박철수", phone: "010-3456-7890", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -60), end: addDays(today, 30), payDay: 20, paidMonth: ymStr, memo: "" },
+      "204": { name: "", phone: "", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: "", end: "", payDay: 1, paidMonth: "", memo: "청소 완료" },
+      "205": { name: "정수진", phone: "010-4567-8901", baseRent: 500000, discount: 50000, deposit: 300000, depStatus: "held", depDeduct: 0, start: addDays(today, -15), end: addDays(today, 45), payDay: 5, paidMonth: "", memo: "장기 5만 할인" },
+      "206": { name: "최현우", phone: "010-5678-9012", baseRent: 420000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 30000, start: addDays(today, -88), end: addDays(today, 2), payDay: 1, paidMonth: ymStr, memo: "퇴실 청소비 3만 차감 예정" },
+      "207": { name: "한지민", phone: "010-6789-0123", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -10), end: addDays(today, 50), payDay: 10, paidMonth: ymStr, memo: "" },
+      "208": { name: "", phone: "", baseRent: 420000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, clean: "dirty", start: "", end: "", payDay: 1, paidMonth: "", memo: "어제 퇴실 · 청소 필요" },
+      "209": { name: "오세훈", phone: "010-7890-1234", baseRent: 480000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -35), end: addDays(today, 25), payDay: 12, paidMonth: "", memo: "" },
+      "210": { name: "강지은", phone: "010-8901-2345", baseRent: 450000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -20), end: addDays(today, 40), payDay: 18, paidMonth: ymStr, memo: "" },
+      "211": { name: "윤성민", phone: "010-9012-3456", baseRent: 430000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -5), end: addDays(today, 25), payDay: 25, paidMonth: ymStr, memo: "" },
+      "212": { name: "", phone: "", baseRent: 430000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: "", end: "", payDay: 1, paidMonth: "", memo: "" }
+    };
+    rooms.forEach(r => writeJSON(K_ROOM_PREFIX + r, samples[r] || emptyRoom()));
+    writeJSON(K_EXP, [
+      { id: "e1", title: "임대료 · 관리비", amount: 1800000 },
+      { id: "e2", title: "전기 · 수도 · 가스", amount: 420000 },
+      { id: "e3", title: "청소 · 소모품", amount: 150000 }
+    ]);
+    writeJSON(K_DEPLOG, [
+      { id: "d1", room: "208", name: "송민아", deposit: 200000, deduct: 30000, returned: 170000, date: addDays(today, -3) }
+    ]);
+    localStorage.setItem(K_INIT, "1");
+  }
+
+  function getMeta() { return readJSON(K_META, { name: "우리 고시원", isSample: false }); }
+  function getRoomList() { return readJSON(K_ROOMS, []); }
+  function getRoom(no) { return readJSON(K_ROOM_PREFIX + no, emptyRoom()); }
+  function saveRoom(no, data) { writeJSON(K_ROOM_PREFIX + no, data); }
+  function getExpenses() { return readJSON(K_EXP, []); }
+  function getDepLogs() { return readJSON(K_DEPLOG, []); }
+
+  function isOccupied(r) { return Boolean(r.name && r.name.trim()); }
+  function isPaid(r) { return r.paidMonth === ymStr; }
+  function daysLeft(endStr) {
+    if (!endStr) return null;
+    const d = new Date(endStr + "T00:00:00");
+    const t = new Date(todayStr + "T00:00:00");
+    return Math.round((d - t) / 86400000);
+  }
+  function isExpiring(r) {
+    if (!isOccupied(r) || !r.end) return false;
+    const dl = daysLeft(r.end);
+    return dl !== null && dl <= 7;
+  }
+
+  let currentTab = sessionStorage.getItem("gw:tab") || "today";
+  let roomFilter = "all";
+  let roomQuery = "";
+  let rentFilter = "unpaid";
+  let editingRoomNo = null;
+  let confirmAction = null;
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function askConfirm(title, msg, yesLabel, fn) {
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmMsg").textContent = msg;
+    document.getElementById("confirmYesBtn").textContent = yesLabel || "확인";
+    confirmAction = fn;
+    document.getElementById("confirmSheet").classList.add("open");
+  }
+
+  function render() {
+    const meta = getMeta();
+    const roomNos = getRoomList();
+    const rooms = roomNos.map(no => ({ no, ...getRoom(no) }));
+    const expenses = getExpenses();
+
+    document.getElementById("brandName").textContent = meta.name || "우리 고시원";
+    const days = ["일","월","화","수","목","금","토"];
+    document.getElementById("todayLabel").textContent =
+      (today.getMonth() + 1) + "월 " + today.getDate() + "일 (" + days[today.getDay()] + ")";
+    document.getElementById("sampleBanner").classList.toggle("hidden", !meta.isSample);
+
+    const occupied = rooms.filter(isOccupied);
+    const vacantCount = rooms.length - occupied.length;
+    const paidRooms = occupied.filter(isPaid);
+    const unpaidRooms = occupied.filter(r => !isPaid(r));
+    const expiringRooms = occupied.filter(isExpiring).sort((a, b) => (a.end > b.end ? 1 : -1));
+
+    const collected = paidRooms.reduce((s, r) => s + finalRent(r), 0);
+    const unpaidSum = unpaidRooms.reduce((s, r) => s + finalRent(r), 0);
+    const expTotal = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const net = collected - expTotal;
+
+    document.getElementById("heroMonthLabel").textContent = (today.getMonth() + 1) + "월 받은 월세";
+    document.getElementById("heroCollected").textContent = won(collected);
+    document.getElementById("heroUnpaid").textContent = won(unpaidSum) + "원";
+    document.getElementById("heroOcc").textContent = occupied.length + " / " + vacantCount;
+    document.getElementById("heroNet").textContent = won(net) + "원";
+
+    // Today unpaid
+    document.getElementById("todayUnpaidCount").textContent = unpaidRooms.length + "곳";
+    const uList = document.getElementById("todayUnpaidList");
+    uList.textContent = "";
+    if (!unpaidRooms.length) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.textContent = "이번 달 월세가 모두 들어왔어요!";
+      uList.appendChild(em);
+    } else {
+      unpaidRooms.forEach(r => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.addEventListener("click", () => openRoomModal(r.no));
+        const main = document.createElement("div");
+        main.className = "row-main";
+        const t = document.createElement("div");
+        t.className = "row-title";
+        t.textContent = r.no + "호 · " + r.name;
+        const badge = document.createElement("span");
+        badge.className = "tag tag-red";
+        badge.textContent = won(finalRent(r)) + "원";
+        t.appendChild(badge);
+        const sub = document.createElement("div");
+        sub.className = "row-sub";
+        const discText = (Number(r.discount) || 0) > 0 ? (" · 할인 " + won(r.discount) + "원") : "";
+        sub.textContent = "매달 " + (r.payDay || 1) + "일 납부" + discText;
+        main.appendChild(t);
+        main.appendChild(sub);
+
+        const btn = document.createElement("button");
+        btn.className = "btn btn-green btn-sm";
+        btn.type = "button";
+        btn.textContent = "입금";
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          togglePaid(r.no, true);
+        });
+        row.appendChild(main);
+        row.appendChild(btn);
+        uList.appendChild(row);
+      });
+    }
+
+    // Today expiring
+    document.getElementById("todayExpiringCount").textContent = expiringRooms.length + "곳";
+    const eList = document.getElementById("todayExpiringList");
+    eList.textContent = "";
+    if (!expiringRooms.length) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.textContent = "일주일 안에 만기되는 방이 없어요.";
+      eList.appendChild(em);
+    } else {
+      expiringRooms.forEach(r => {
+        const dl = daysLeft(r.end);
+        const row = document.createElement("div");
+        row.className = "row";
+        row.addEventListener("click", () => openRoomModal(r.no));
+        const main = document.createElement("div");
+        main.className = "row-main";
+        const t = document.createElement("div");
+        t.className = "row-title";
+        t.textContent = r.no + "호 · " + r.name;
+        const badge = document.createElement("span");
+        badge.className = "tag " + (dl <= 0 ? "tag-red" : "tag-amber");
+        badge.textContent = dl < 0 ? "만기 지남" : (dl === 0 ? "오늘 만기" : dl + "일 남음");
+        t.appendChild(badge);
+        const sub = document.createElement("div");
+        sub.className = "row-sub";
+        sub.textContent = "만기 " + r.end + " · 보증금 " + won(r.deposit) + "원";
+        main.appendChild(t);
+        main.appendChild(sub);
+
+        const extBtn = document.createElement("button");
+        extBtn.className = "btn btn-fill btn-sm";
+        extBtn.type = "button";
+        extBtn.textContent = "+1개월";
+        extBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          extendRoom(r.no, 1);
+        });
+        row.appendChild(main);
+        row.appendChild(extBtn);
+        eList.appendChild(row);
+      });
+    }
+
+    // Room Grid
+    const grid = document.getElementById("roomGrid");
+    grid.textContent = "";
+    const q = roomQuery.trim().toLowerCase();
+    const filteredRooms = rooms.filter(r => {
+      if (q) {
+        const hay = (r.no + "호 " + (r.name || "")).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (roomFilter === "occupied") return isOccupied(r);
+      if (roomFilter === "vacant") return !isOccupied(r);
+      if (roomFilter === "dirty") return !isOccupied(r) && r.clean === "dirty";
+      if (roomFilter === "unpaid") return isOccupied(r) && !isPaid(r);
+      if (roomFilter === "expiring") return isExpiring(r);
+      return true;
+    });
+    if (!filteredRooms.length) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.style.gridColumn = "1 / -1";
+      em.textContent = "해당하는 호실이 없어요.";
+      grid.appendChild(em);
+    } else {
+      filteredRooms.forEach(r => {
+        const tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = "room-tile";
+        tile.addEventListener("click", () => openRoomModal(r.no));
+
+        const top = document.createElement("div");
+        top.className = "room-top";
+        const noEl = document.createElement("div");
+        noEl.className = "room-no";
+        noEl.textContent = r.no + "호";
+        const dot = document.createElement("span");
+        let dotCls = "dot-gray";
+        if (isOccupied(r)) {
+          if (!isPaid(r)) dotCls = "dot-red";
+          else if (isExpiring(r)) dotCls = "dot-amber";
+          else dotCls = "dot-green";
+        } else if (r.clean === "dirty") {
+          dotCls = "dot-amber";
+        }
+        dot.className = "dot " + dotCls;
+        top.appendChild(noEl);
+        top.appendChild(dot);
+
+        const body = document.createElement("div");
+        const tenant = document.createElement("div");
+        tenant.className = "room-tenant";
+        tenant.textContent = isOccupied(r) ? r.name : (r.clean === "dirty" ? "빈방 (청소 전)" : "빈방 (청소 끝)");
+        if (!isOccupied(r)) tenant.style.color = r.clean === "dirty" ? "var(--amber)" : "var(--faint)";
+        const metaEl = document.createElement("div");
+        metaEl.className = "room-meta";
+        const amt = finalRent(r);
+        if (!isOccupied(r)) {
+          metaEl.textContent = "정가 " + won(r.baseRent ?? r.rent) + "원";
+        } else if (!isPaid(r)) {
+          metaEl.textContent = "미납 · " + won(amt) + "원";
+          metaEl.style.color = "var(--red)";
+          metaEl.style.fontWeight = "700";
+        } else if (isExpiring(r)) {
+          const dl = daysLeft(r.end);
+          metaEl.textContent = dl <= 0 ? "만기 확인" : dl + "일 후 만기";
+          metaEl.style.color = "var(--amber)";
+          metaEl.style.fontWeight = "700";
+        } else {
+          metaEl.textContent = ((Number(r.discount) || 0) > 0 ? "할인 · " : "완납 · ") + won(amt) + "원";
+        }
+        body.appendChild(tenant);
+        body.appendChild(metaEl);
+
+        tile.appendChild(top);
+        tile.appendChild(body);
+        grid.appendChild(tile);
+      });
+    }
+
+    // Rent / Deposit Tab
+    const rList = document.getElementById("rentList");
+    rList.textContent = "";
+    if (rentFilter === "deposit") {
+      // Show active deposits + returned history
+      const depCard = document.createElement("div");
+      depCard.className = "card";
+      const h = document.createElement("div");
+      h.className = "sec-head";
+      const ht = document.createElement("div");
+      ht.className = "sec-title";
+      ht.textContent = "보관 중인 보증금";
+      const hc = document.createElement("div");
+      hc.className = "sec-count";
+      const heldTotal = occupied.filter(r => r.depStatus !== "returned" && r.depStatus !== "unpaid")
+        .reduce((s, r) => s + (Number(r.deposit) || 0), 0);
+      hc.textContent = "총 " + won(heldTotal) + "원";
+      h.appendChild(ht);
+      h.appendChild(hc);
+      depCard.appendChild(h);
+
+      occupied.forEach(r => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.addEventListener("click", () => openRoomModal(r.no));
+        const main = document.createElement("div");
+        main.className = "row-main";
+        const t = document.createElement("div");
+        t.className = "row-title";
+        t.textContent = r.no + "호 · " + r.name;
+        const badge = document.createElement("span");
+        const st = r.depStatus || "held";
+        badge.className = "tag " + (st === "returned" ? "tag-green" : (st === "unpaid" ? "tag-red" : "tag-gray"));
+        badge.textContent = st === "returned" ? "반환 완료" : (st === "unpaid" ? "미수령" : "보관 중");
+        t.appendChild(badge);
+        const sub = document.createElement("div");
+        sub.className = "row-sub";
+        sub.textContent = "보증금 " + won(r.deposit) + "원" +
+          ((Number(r.depDeduct) || 0) > 0 ? " · 차감 " + won(r.depDeduct) + "원 → 반환 " + won(returnDeposit(r)) + "원" : "");
+        main.appendChild(t);
+        main.appendChild(sub);
+        row.appendChild(main);
+        depCard.appendChild(row);
+      });
+      rList.appendChild(depCard);
+
+      const logs = getDepLogs();
+      if (logs.length) {
+        const logCard = document.createElement("div");
+        logCard.className = "card";
+        const lh = document.createElement("div");
+        lh.className = "sec-head";
+        const lt = document.createElement("div");
+        lt.className = "sec-title";
+        lt.textContent = "최근 보증금 반환 내역";
+        lh.appendChild(lt);
+        logCard.appendChild(lh);
+        logs.slice().reverse().forEach(l => {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.cursor = "default";
+          const main = document.createElement("div");
+          main.className = "row-main";
+          const t = document.createElement("div");
+          t.className = "row-title";
+          t.textContent = l.room + "호 · " + l.name;
+          const badge = document.createElement("span");
+          badge.className = "tag tag-green";
+          badge.textContent = won(l.returned) + "원 반환";
+          t.appendChild(badge);
+          const sub = document.createElement("div");
+          sub.className = "row-sub";
+          sub.textContent = l.date + " · 보증금 " + won(l.deposit) + "원 (차감 " + won(l.deduct) + "원)";
+          main.appendChild(t);
+          main.appendChild(sub);
+          row.appendChild(main);
+          logCard.appendChild(row);
+        });
+        rList.appendChild(logCard);
+      }
+    } else {
+      const rentTargets = occupied.filter(r => {
+        if (rentFilter === "unpaid") return !isPaid(r);
+        if (rentFilter === "paid") return isPaid(r);
+        return true;
+      });
+      if (!rentTargets.length) {
+        const em = document.createElement("div");
+        em.className = "empty";
+        em.textContent = rentFilter === "unpaid" ? "미납자가 없어요!" : "해당하는 입실자가 없어요.";
+        rList.appendChild(em);
+      } else {
+        rentTargets.forEach(r => {
+          const card = document.createElement("div");
+          card.className = "rent-card";
+          const top = document.createElement("div");
+          top.className = "rent-top";
+
+          const left = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "row-title";
+          title.textContent = r.no + "호 · " + r.name;
+          const badge = document.createElement("span");
+          badge.className = "tag " + (isPaid(r) ? "tag-green" : "tag-red");
+          badge.textContent = isPaid(r) ? "완납" : "미납";
+          title.appendChild(badge);
+          const sub = document.createElement("div");
+          sub.className = "row-sub";
+          const discNote = (Number(r.discount) || 0) > 0 ? (" · 정가 " + won(r.baseRent ?? r.rent) + " - 할인 " + won(r.discount)) : "";
+          sub.textContent = "매달 " + (r.payDay || 1) + "일 · " + (r.phone || "연락처 없음") + discNote;
+          left.appendChild(title);
+          left.appendChild(sub);
+
+          const amt = document.createElement("div");
+          amt.style.fontSize = "18px";
+          amt.style.fontWeight = "800";
+          amt.textContent = won(finalRent(r)) + "원";
+
+          top.appendChild(left);
+          top.appendChild(amt);
+          card.appendChild(top);
+
+          const acts = document.createElement("div");
+          acts.className = "rent-actions";
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "btn btn-fill btn-sm";
+          copyBtn.textContent = "안내 문자";
+          copyBtn.addEventListener("click", () => {
+            const msg = "[" + (meta.name || "고시원") + "] " + r.name + "님(" + r.no + "호) " +
+              (today.getMonth() + 1) + "월 월세 " + won(finalRent(r)) + "원 납부 안내드립니다. 확인 부탁드립니다.";
+            document.getElementById("smsBody").textContent = msg;
+            document.getElementById("smsSheet").classList.add("open");
+          });
+
+          const payBtn = document.createElement("button");
+          payBtn.type = "button";
+          payBtn.className = isPaid(r) ? "btn btn-fill btn-sm" : "btn btn-green btn-sm";
+          payBtn.textContent = isPaid(r) ? "미납으로 되돌리기" : "입금 확인";
+          payBtn.addEventListener("click", () => togglePaid(r.no, !isPaid(r)));
+
+          acts.appendChild(copyBtn);
+          acts.appendChild(payBtn);
+          card.appendChild(acts);
+          rList.appendChild(card);
+        });
+      }
+    }
+
+    // Expense Tab
+    document.getElementById("expIncomeText").textContent = won(collected) + "원";
+    document.getElementById("expTotalText").textContent = "-" + won(expTotal) + "원";
+    document.getElementById("expNetText").textContent = won(net) + "원";
+
+    const exList = document.getElementById("expenseList");
+    exList.textContent = "";
+    if (!expenses.length) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.textContent = "등록된 지출이 없어요.";
+      exList.appendChild(em);
+    } else {
+      expenses.forEach(e => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.style.cursor = "default";
+        const main = document.createElement("div");
+        main.className = "row-main";
+        const t = document.createElement("div");
+        t.className = "row-title";
+        t.textContent = e.title;
+        const sub = document.createElement("div");
+        sub.className = "row-sub";
+        sub.textContent = won(e.amount) + "원";
+        main.appendChild(t);
+        main.appendChild(sub);
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn btn-red btn-sm";
+        del.textContent = "삭제";
+        del.addEventListener("click", () => {
+          writeJSON(K_EXP, getExpenses().filter(x => x.id !== e.id));
+          render();
+          showToast("지출을 삭제했어요");
+        });
+        row.appendChild(main);
+        row.appendChild(del);
+        exList.appendChild(row);
+      });
+    }
+
+    ["today", "rooms", "rent", "expense"].forEach(t => {
+      document.getElementById("view-" + t).classList.toggle("hidden", currentTab !== t);
+    });
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.tab === currentTab);
+    });
+  }
+
+  function togglePaid(no, paid) {
+    const r = getRoom(no);
+    r.paidMonth = paid ? ymStr : "";
+    saveRoom(no, r);
+    render();
+    showToast(no + "호 " + (paid ? "입금 확인했어요" : "미납으로 바꿨어요"));
+  }
+
+  function extendRoom(no, months) {
+    const r = getRoom(no);
+    r.end = addMonthsYMD(r.end, months);
+    saveRoom(no, r);
+    render();
+    showToast(no + "호 만기일을 " + months + "개월 연장했어요 (" + r.end + ")");
+  }
+
+  function updateModalPreviews() {
+    const base = normMoney(document.getElementById("fBaseRent").value);
+    const disc = normMoney(document.getElementById("fDiscount").value);
+    document.getElementById("fFinalRentPreview").textContent = won(Math.max(0, base - disc)) + "원";
+
+    const dep = normMoney(document.getElementById("fDeposit").value);
+    const ded = normMoney(document.getElementById("fDepDeduct").value);
+    document.getElementById("fDepReturnPreview").textContent = won(Math.max(0, dep - ded)) + "원";
+  }
+
+  function openRoomModal(no) {
+    editingRoomNo = no;
+    const r = getRoom(no);
+    document.getElementById("roomSheetTitle").textContent = no + "호 관리";
+    document.getElementById("fName").value = r.name || "";
+    document.getElementById("fPhone").value = r.phone || "";
+    document.getElementById("fBaseRent").value = r.baseRent ?? r.rent ?? 450000;
+    document.getElementById("fDiscount").value = r.discount || 0;
+    document.getElementById("fStart").value = r.start || "";
+    document.getElementById("fEnd").value = r.end || "";
+    document.getElementById("fPayDay").value = r.payDay || 1;
+    document.getElementById("fPaid").value = isPaid(r) ? "1" : "0";
+    document.getElementById("fDeposit").value = r.deposit ?? 200000;
+    document.getElementById("fDepStatus").value = r.depStatus || "held";
+    document.getElementById("fDepDeduct").value = r.depDeduct || 0;
+    document.getElementById("fClean").value = r.clean || "clean";
+    document.getElementById("fMemo").value = r.memo || "";
+    updateModalPreviews();
+    document.getElementById("roomSheet").classList.add("open");
+  }
+
+  ["fBaseRent", "fDiscount", "fDeposit", "fDepDeduct"].forEach(id => {
+    document.getElementById(id).addEventListener("input", updateModalPreviews);
+  });
+
+  document.getElementById("ext1mBtn").addEventListener("click", () => {
+    const cur = document.getElementById("fEnd").value;
+    document.getElementById("fEnd").value = addMonthsYMD(cur, 1);
+    showToast("만기일 +1개월 적용 (저장하기를 눌러 주세요)");
+  });
+  document.getElementById("ext3mBtn").addEventListener("click", () => {
+    const cur = document.getElementById("fEnd").value;
+    document.getElementById("fEnd").value = addMonthsYMD(cur, 3);
+    showToast("만기일 +3개월 적용 (저장하기를 눌러 주세요)");
+  });
+
+  document.getElementById("closeRoomSheet").addEventListener("click", () => {
+    document.getElementById("roomSheet").classList.remove("open");
+  });
+
+  document.getElementById("saveRoomBtn").addEventListener("click", () => {
+    if (!editingRoomNo) return;
+    const data = {
+      name: document.getElementById("fName").value.trim(),
+      phone: document.getElementById("fPhone").value.trim(),
+      baseRent: normMoney(document.getElementById("fBaseRent").value),
+      discount: normMoney(document.getElementById("fDiscount").value),
+      deposit: normMoney(document.getElementById("fDeposit").value),
+      depStatus: document.getElementById("fDepStatus").value,
+      depDeduct: normMoney(document.getElementById("fDepDeduct").value),
+      start: document.getElementById("fStart").value,
+      end: document.getElementById("fEnd").value,
+      payDay: Math.min(31, Math.max(1, Number(document.getElementById("fPayDay").value) || 1)),
+      paidMonth: document.getElementById("fPaid").value === "1" ? ymStr : "",
+      clean: document.getElementById("fClean").value,
+      memo: document.getElementById("fMemo").value.trim()
+    };
+    saveRoom(editingRoomNo, data);
+    document.getElementById("roomSheet").classList.remove("open");
+    render();
+    showToast(editingRoomNo + "호 저장했어요");
+  });
+
+  document.getElementById("vacateRoomBtn").addEventListener("click", () => {
+    if (!editingRoomNo) return;
+    const no = editingRoomNo;
+    const name = document.getElementById("fName").value.trim();
+    const dep = normMoney(document.getElementById("fDeposit").value);
+    const ded = normMoney(document.getElementById("fDepDeduct").value);
+    const ret = Math.max(0, dep - ded);
+    const base = normMoney(document.getElementById("fBaseRent").value) || 450000;
+
+    if (!name) {
+      saveRoom(no, emptyRoom(base));
+      document.getElementById("roomSheet").classList.remove("open");
+      render();
+      showToast(no + "호 빈방으로 정리했어요");
+      return;
+    }
+
+    askConfirm(
+      no + "호 퇴실 · 보증금 정산",
+      name + "님 보증금 " + won(dep) + "원에서 차감 " + won(ded) + "원을 빼고 " + won(ret) + "원 반환 완료로 기록하고 빈방으로 바꿀까요?",
+      "반환 완료 · 빈방",
+      () => {
+        if (dep > 0) {
+          const logs = getDepLogs();
+          logs.push({ id: "d" + Date.now(), room: no, name, deposit: dep, deduct: ded, returned: ret, date: todayStr });
+          writeJSON(K_DEPLOG, logs);
+        }
+        saveRoom(no, emptyRoom(base, "dirty"));
+        document.getElementById("roomSheet").classList.remove("open");
+        render();
+        showToast(no + "호 퇴실 처리 · 청소 전으로 바꿨어요");
+      }
+    );
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      currentTab = b.dataset.tab;
+      sessionStorage.setItem("gw:tab", currentTab);
+      render();
+    });
+  });
+
+  document.getElementById("roomSearch").addEventListener("input", (e) => {
+    roomQuery = e.target.value;
+    render();
+  });
+
+  document.getElementById("roomFilters").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    roomFilter = btn.dataset.filter;
+    document.querySelectorAll("#roomFilters .chip").forEach(c => c.classList.toggle("active", c === btn));
+    render();
+  });
+
+  document.getElementById("rentFilters").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    rentFilter = btn.dataset.rfilter;
+    document.querySelectorAll("#rentFilters .chip").forEach(c => c.classList.toggle("active", c === btn));
+    render();
+  });
+
+  document.getElementById("addExpenseBtn").addEventListener("click", () => {
+    document.getElementById("eTitle").value = "";
+    document.getElementById("eAmount").value = "";
+    document.getElementById("expSheet").classList.add("open");
+  });
+  const closeExp = () => document.getElementById("expSheet").classList.remove("open");
+  document.getElementById("closeExpSheet").addEventListener("click", closeExp);
+  document.getElementById("cancelExpBtn").addEventListener("click", closeExp);
+  document.getElementById("saveExpBtn").addEventListener("click", () => {
+    const title = document.getElementById("eTitle").value.trim();
+    const amount = normMoney(document.getElementById("eAmount").value);
+    if (!title || amount <= 0) { showToast("항목과 금액을 입력해 주세요"); return; }
+    const list = getExpenses();
+    list.push({ id: "e" + Date.now(), title, amount });
+    writeJSON(K_EXP, list);
+    closeExp();
+    render();
+    showToast("지출을 추가했어요");
+  });
+
+  document.getElementById("openSettingsBtn").addEventListener("click", () => {
+    document.getElementById("sName").value = getMeta().name || "";
+    document.getElementById("setSheet").classList.add("open");
+  });
+  document.getElementById("closeSetSheet").addEventListener("click", () => {
+    document.getElementById("setSheet").classList.remove("open");
+  });
+  document.getElementById("saveMetaBtn").addEventListener("click", () => {
+    const meta = getMeta();
+    meta.name = document.getElementById("sName").value.trim() || "우리 고시원";
+    writeJSON(K_META, meta);
+    render();
+    showToast("고시원 이름을 바꿨어요");
+  });
+
+  document.getElementById("addRoomRangeBtn").addEventListener("click", () => {
+    const s = Number(document.getElementById("sRoomStart").value);
+    const e = Number(document.getElementById("sRoomEnd").value);
+    if (!s || !e || e < s || (e - s) > 80) { showToast("호실 범위를 확인해 주세요 (최대 80실)"); return; }
+    const list = getRoomList();
+    let added = 0;
+    for (let i = s; i <= e; i++) {
+      const k = String(i);
+      if (!list.includes(k)) { list.push(k); writeJSON(K_ROOM_PREFIX + k, emptyRoom()); added++; }
+    }
+    list.sort((a, b) => Number(a) - Number(b));
+    writeJSON(K_ROOMS, list);
+    render();
+    showToast(added + "개 호실을 추가했어요");
+  });
+
+  document.getElementById("newMonthResetBtn").addEventListener("click", () => {
+    askConfirm("새 달 시작", "모든 호실의 이번 달 월세를 '미납' 상태로 바꿀까요?", "바꾸기", () => {
+      getRoomList().forEach(no => {
+        const r = getRoom(no);
+        r.paidMonth = "";
+        saveRoom(no, r);
+      });
+      render();
+      showToast("새 달 월세 상태를 초기화했어요");
+    });
+  });
+
+  function clearSampleAndRooms() {
+    const meta = getMeta();
+    meta.isSample = false;
+    writeJSON(K_META, meta);
+    getRoomList().forEach(no => saveRoom(no, emptyRoom(getRoom(no).baseRent || 450000)));
+    writeJSON(K_EXP, []);
+    writeJSON(K_DEPLOG, []);
+    render();
+    showToast("예시를 비웠어요. 이제 호실을 눌러 입력해 보세요!");
+  }
+
+  document.getElementById("clearSampleQuickBtn").addEventListener("click", () => {
+    askConfirm("예시 지우고 시작", "샘플 입실자·지출·반환 내역을 전부 비우고 빈 방부터 시작할까요?", "비우고 시작", clearSampleAndRooms);
+  });
+  document.getElementById("clearAllBtn").addEventListener("click", () => {
+    askConfirm("모든 방 비우기", "입실자·월세·지출 기록이 모두 비워집니다. 백업 파일이 필요하면 먼저 저장하세요.", "전부 비우기", clearSampleAndRooms);
+  });
+
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    const payload = {
+      meta: getMeta(), roomList: getRoomList(), rooms: {}, expenses: getExpenses(), depLogs: getDepLogs(), exportedAt: new Date().toISOString()
+    };
+    payload.roomList.forEach(no => { payload.rooms[no] = getRoom(no); });
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "고시원백업_" + todayStr + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("백업 파일을 저장했어요");
+  });
+
+  document.getElementById("importJsonInput").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (!Array.isArray(data.roomList)) throw new Error("bad");
+        writeJSON(K_META, data.meta || { name: "우리 고시원", isSample: false });
+        writeJSON(K_ROOMS, data.roomList);
+        data.roomList.forEach(no => writeJSON(K_ROOM_PREFIX + no, (data.rooms && data.rooms[no]) || emptyRoom()));
+        writeJSON(K_EXP, Array.isArray(data.expenses) ? data.expenses : []);
+        writeJSON(K_DEPLOG, Array.isArray(data.depLogs) ? data.depLogs : []);
+        localStorage.setItem(K_INIT, "1");
+        document.getElementById("setSheet").classList.remove("open");
+        render();
+        showToast("백업을 불러왔어요");
+      } catch (err) { showToast("백업 파일 형식이 맞지 않아요"); }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("confirmNoBtn").addEventListener("click", () => {
+    document.getElementById("confirmSheet").classList.remove("open");
+    confirmAction = null;
+  });
+  document.getElementById("confirmYesBtn").addEventListener("click", () => {
+    document.getElementById("confirmSheet").classList.remove("open");
+    if (confirmAction) confirmAction();
+    confirmAction = null;
+  });
+
+  document.getElementById("closeSmsSheet").addEventListener("click", () => {
+    document.getElementById("smsSheet").classList.remove("open");
+  });
+  document.getElementById("closeSmsBtn").addEventListener("click", () => {
+    document.getElementById("smsSheet").classList.remove("open");
+  });
+
+  seedSampleIfNeeded();
+  render();
+})();
+</script>
+</body>
+</html>
