@@ -315,6 +315,27 @@ body {
 .rent-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .rent-actions { display: flex; gap: 8px; margin-top: 12px; }
 .rent-actions .btn { flex: 1; }
+.pay-label { font-size: 12px; font-weight: 700; color: var(--quiet); margin-top: 12px; }
+.pay-methods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.pay-chip {
+  appearance: none; border: none; background: var(--fill); color: var(--quiet);
+  min-height: 44px; padding: 0 2px; border-radius: 10px;
+  font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.pay-chip.active { background: var(--key); color: var(--on-key); }
+.pay-chip:active { transform: scale(.97); }
+
+.care-banner {
+  appearance: none; border: none; width: 100%; text-align: left;
+  background: var(--amber-bg); color: var(--amber);
+  border-radius: 16px; padding: 12px 14px; margin-bottom: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.care-banner:active { transform: scale(.98); }
+.care-banner-go { flex-shrink: 0; font-size: 13px; font-weight: 800; }
 
 .tabbar {
   position: fixed;
@@ -482,6 +503,11 @@ body {
       </div>
     </div>
 
+    <button class="care-banner hidden" id="todayCareBanner" type="button">
+      <span id="todayCareText"></span>
+      <span class="care-banner-go">보기</span>
+    </button>
+
     <div class="card">
       <div class="sec-head">
         <div class="sec-title">월세 아직 안 들어온 방</div>
@@ -531,7 +557,10 @@ body {
     <div class="card">
       <div class="sec-head"><div class="sec-title">이번 달 간단 계산</div></div>
       <div class="row" style="cursor:default">
-        <div class="row-main"><div class="row-title">받은 월세</div></div>
+        <div class="row-main">
+          <div class="row-title">받은 월세</div>
+          <div class="row-sub" id="expMethodText"></div>
+        </div>
         <strong id="expIncomeText">0원</strong>
       </div>
       <div class="row" style="cursor:default">
@@ -553,6 +582,17 @@ body {
         </button>
       </div>
       <div id="expenseList"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">시설 수리 · 점검 메모</div>
+        <button class="btn btn-key btn-sm" id="addCareBtn" type="button">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+          <span>추가</span>
+        </button>
+      </div>
+      <div id="careList"></div>
     </div>
   </section>
 </div>
@@ -592,6 +632,27 @@ body {
     <div class="field">
       <label for="fPhone">연락처</label>
       <input id="fPhone" type="tel" placeholder="010-0000-0000">
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="fRoomType">방 종류</label>
+        <select id="fRoomType">
+          <option value="">선택 안 함</option>
+          <option value="외창">외창</option>
+          <option value="내창">내창</option>
+          <option value="원룸형">원룸형</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fPayMethod">결제수단</label>
+        <select id="fPayMethod">
+          <option value="계좌이체">계좌이체</option>
+          <option value="현금">현금</option>
+          <option value="현금영수증">현금영수증</option>
+          <option value="카드">카드</option>
+        </select>
+      </div>
     </div>
     <div class="two-col">
       <div class="field">
@@ -702,6 +763,30 @@ body {
   </div>
 </div>
 
+<!-- Care Sheet -->
+<div class="backdrop" id="careSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">수리 · 점검 추가</div>
+      <button class="icon-btn" id="closeCareSheet" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="cRoom">호실</label>
+      <select id="cRoom"></select>
+    </div>
+    <div class="field">
+      <label for="cText">내용</label>
+      <input id="cText" type="text" placeholder="예: 보일러 점검, 형광등 교체">
+    </div>
+    <div class="sheet-btns">
+      <button class="btn btn-fill" id="cancelCareBtn" type="button">취소</button>
+      <button class="btn btn-key" id="saveCareBtn" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
 <!-- Settings Sheet -->
 <div class="backdrop" id="setSheet">
   <div class="sheet">
@@ -730,6 +815,13 @@ body {
     </div>
     <button class="btn btn-fill btn-block" id="addRoomRangeBtn" type="button" style="margin-bottom:16px">호실 추가하기</button>
 
+    <div class="sec-head"><div class="sec-title" style="font-size:16px">호실 삭제하기</div></div>
+    <div class="field">
+      <label for="sRoomDelete">삭제할 호실</label>
+      <select id="sRoomDelete"></select>
+    </div>
+    <button class="btn btn-red btn-block" id="deleteRoomBtn" type="button" style="margin-bottom:16px">호실 삭제하기</button>
+
     <div class="sec-head"><div class="sec-title" style="font-size:16px">데이터 백업 · 초기화</div></div>
     <div class="two-col" style="margin-bottom:10px">
       <button class="btn btn-fill" id="exportJsonBtn" type="button">
@@ -742,6 +834,10 @@ body {
         <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none">
       </label>
     </div>
+    <button class="btn btn-fill btn-block" id="exportCsvBtn" type="button" style="margin-bottom:10px">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>
+      <span>엑셀(CSV)로 저장</span>
+    </button>
     <button class="btn btn-fill btn-block" id="newMonthResetBtn" type="button" style="margin-bottom:10px">새 달 시작 (월세 전부 미납으로)</button>
     <button class="btn btn-red btn-block" id="clearAllBtn" type="button">모든 방 비우고 새로 시작</button>
   </div>
@@ -786,6 +882,9 @@ body {
   const K_ROOM_PREFIX = "gw:room:";
   const K_EXP = "gw:expenses";
   const K_DEPLOG = "gw:deplog";
+  const K_CARES = "gw:cares";
+  const PAY_METHODS = ["계좌이체", "현금", "현금영수증", "카드"];
+  const ROOM_TYPES = ["외창", "내창", "원룸형", "기타"];
 
   const today = new Date();
   const todayStr = toYMD(today);
@@ -826,6 +925,21 @@ body {
     return Math.max(0, (Number(r.deposit) || 0) - (Number(r.depDeduct) || 0));
   }
 
+  function payMethodOf(r) {
+    return PAY_METHODS.indexOf(r && r.payMethod) >= 0 ? r.payMethod : "계좌이체";
+  }
+  function roomTypeOf(r) {
+    return ROOM_TYPES.indexOf(r && r.roomType) >= 0 ? r.roomType : "";
+  }
+  function withType(text, r) {
+    const t = roomTypeOf(r);
+    return t ? text + " · " + t : text;
+  }
+  function csvCell(v) {
+    const s = String(v == null ? "" : v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
   function readJSON(k, fallback) {
     try {
       const v = localStorage.getItem(k);
@@ -840,7 +954,8 @@ body {
       baseRent: baseRent || 450000, discount: 0,
       deposit: 200000, depStatus: "held", depDeduct: 0,
       clean: cleanState || "clean",
-      start: "", end: "", payDay: 1, paidMonth: "", memo: ""
+      start: "", end: "", payDay: 1, paidMonth: "", memo: "",
+      roomType: "", payMethod: "계좌이체"
     };
   }
 
@@ -865,6 +980,17 @@ body {
       "211": { name: "윤성민", phone: "010-9012-3456", baseRent: 430000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: addDays(today, -5), end: addDays(today, 25), payDay: 25, paidMonth: ymStr, memo: "" },
       "212": { name: "", phone: "", baseRent: 430000, discount: 0, deposit: 200000, depStatus: "held", depDeduct: 0, start: "", end: "", payDay: 1, paidMonth: "", memo: "" }
     };
+    const sampleTypes = {
+      "201": "외창", "202": "내창", "203": "내창", "204": "외창", "205": "원룸형", "206": "내창",
+      "207": "외창", "208": "내창", "209": "외창", "210": "원룸형", "211": "외창", "212": "기타"
+    };
+    const samplePay = {
+      "201": "계좌이체", "203": "현금", "206": "계좌이체", "207": "현금영수증", "210": "카드", "211": "계좌이체"
+    };
+    Object.keys(samples).forEach(k => {
+      samples[k].roomType = sampleTypes[k] || "";
+      samples[k].payMethod = samplePay[k] || "계좌이체";
+    });
     rooms.forEach(r => writeJSON(K_ROOM_PREFIX + r, samples[r] || emptyRoom()));
     writeJSON(K_EXP, [
       { id: "e1", title: "임대료 · 관리비", amount: 1800000 },
@@ -873,6 +999,10 @@ body {
     ]);
     writeJSON(K_DEPLOG, [
       { id: "d1", room: "208", name: "송민아", deposit: 200000, deduct: 30000, returned: 170000, date: addDays(today, -3) }
+    ]);
+    writeJSON(K_CARES, [
+      { id: "c1", room: "202", text: "보일러 점검", done: false, date: addDays(today, -1) },
+      { id: "c2", room: "", text: "복도 형광등 교체", done: true, date: addDays(today, -5) }
     ]);
     localStorage.setItem(K_INIT, "1");
   }
@@ -883,6 +1013,7 @@ body {
   function saveRoom(no, data) { writeJSON(K_ROOM_PREFIX + no, data); }
   function getExpenses() { return readJSON(K_EXP, []); }
   function getDepLogs() { return readJSON(K_DEPLOG, []); }
+  function getCares() { return readJSON(K_CARES, []); }
 
   function isOccupied(r) { return Boolean(r.name && r.name.trim()); }
   function isPaid(r) { return r.paidMonth === ymStr; }
@@ -943,6 +1074,15 @@ body {
     const unpaidSum = unpaidRooms.reduce((s, r) => s + finalRent(r), 0);
     const expTotal = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const net = collected - expTotal;
+    const cares = getCares();
+    const openCares = cares.filter(c => !c.done);
+
+    const careBanner = document.getElementById("todayCareBanner");
+    careBanner.classList.toggle("hidden", openCares.length === 0);
+    if (openCares.length) {
+      document.getElementById("todayCareText").textContent =
+        "시설 수리 · 점검 " + openCares.length + "건 처리 중";
+    }
 
     document.getElementById("heroMonthLabel").textContent = (today.getMonth() + 1) + "월 받은 월세";
     document.getElementById("heroCollected").textContent = won(collected);
@@ -1094,18 +1234,18 @@ body {
         metaEl.className = "room-meta";
         const amt = finalRent(r);
         if (!isOccupied(r)) {
-          metaEl.textContent = "정가 " + won(r.baseRent ?? r.rent) + "원";
+          metaEl.textContent = withType("정가 " + won(r.baseRent ?? r.rent) + "원", r);
         } else if (!isPaid(r)) {
-          metaEl.textContent = "미납 · " + won(amt) + "원";
+          metaEl.textContent = withType("미납 · " + won(amt) + "원", r);
           metaEl.style.color = "var(--red)";
           metaEl.style.fontWeight = "700";
         } else if (isExpiring(r)) {
           const dl = daysLeft(r.end);
-          metaEl.textContent = dl <= 0 ? "만기 확인" : dl + "일 후 만기";
+          metaEl.textContent = withType(dl <= 0 ? "만기 확인" : dl + "일 후 만기", r);
           metaEl.style.color = "var(--amber)";
           metaEl.style.fontWeight = "700";
         } else {
-          metaEl.textContent = ((Number(r.discount) || 0) > 0 ? "할인 · " : "완납 · ") + won(amt) + "원";
+          metaEl.textContent = withType(((Number(r.discount) || 0) > 0 ? "할인 · " : "완납 · ") + won(amt) + "원", r);
         }
         body.appendChild(tenant);
         body.appendChild(metaEl);
@@ -1238,6 +1378,30 @@ body {
           top.appendChild(amt);
           card.appendChild(top);
 
+          const payLabel = document.createElement("div");
+          payLabel.className = "pay-label";
+          payLabel.textContent = "이번 달 수납 수단";
+          card.appendChild(payLabel);
+
+          const pmRow = document.createElement("div");
+          pmRow.className = "pay-methods";
+          const curMethod = payMethodOf(r);
+          PAY_METHODS.forEach(m => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "pay-chip" + (m === curMethod ? " active" : "");
+            chip.textContent = m;
+            chip.addEventListener("click", () => {
+              const cur = getRoom(r.no);
+              cur.payMethod = m;
+              saveRoom(r.no, cur);
+              pmRow.querySelectorAll(".pay-chip").forEach(x => x.classList.toggle("active", x === chip));
+              showToast(r.no + "호 수납 수단 · " + m);
+            });
+            pmRow.appendChild(chip);
+          });
+          card.appendChild(pmRow);
+
           const acts = document.createElement("div");
           acts.className = "rent-actions";
 
@@ -1270,6 +1434,12 @@ body {
     document.getElementById("expIncomeText").textContent = won(collected) + "원";
     document.getElementById("expTotalText").textContent = "-" + won(expTotal) + "원";
     document.getElementById("expNetText").textContent = won(net) + "원";
+
+    const byMethod = {};
+    PAY_METHODS.forEach(m => { byMethod[m] = 0; });
+    paidRooms.forEach(r => { byMethod[payMethodOf(r)] += finalRent(r); });
+    document.getElementById("expMethodText").textContent =
+      PAY_METHODS.map(m => m + " " + won(byMethod[m]) + "원").join(" · ");
 
     const exList = document.getElementById("expenseList");
     exList.textContent = "";
@@ -1309,6 +1479,54 @@ body {
       });
     }
 
+    // Facility care notes
+    const careList = document.getElementById("careList");
+    careList.textContent = "";
+    const sortedCares = cares.slice().sort((a, b) => {
+      if (Boolean(a.done) !== Boolean(b.done)) return a.done ? 1 : -1;
+      return String(b.date || "").localeCompare(String(a.date || ""));
+    });
+    if (!sortedCares.length) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.textContent = "등록된 수리 · 점검 메모가 없어요.";
+      careList.appendChild(em);
+    } else {
+      sortedCares.forEach(c => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.addEventListener("click", () => toggleCare(c.id));
+        const main = document.createElement("div");
+        main.className = "row-main";
+        const t = document.createElement("div");
+        t.className = "row-title";
+        t.textContent = c.room ? c.room + "호 · " + c.text : c.text;
+        const badge = document.createElement("span");
+        badge.className = "tag " + (c.done ? "tag-green" : "tag-amber");
+        badge.textContent = c.done ? "완료" : "처리 중";
+        t.appendChild(badge);
+        const sub = document.createElement("div");
+        sub.className = "row-sub";
+        sub.textContent = (c.date || "") + (c.done ? " · 완료" : " · 눌러서 완료 처리");
+        main.appendChild(t);
+        main.appendChild(sub);
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn btn-red btn-sm";
+        del.textContent = "삭제";
+        del.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          writeJSON(K_CARES, getCares().filter(x => x.id !== c.id));
+          render();
+          showToast("수리 메모를 삭제했어요");
+        });
+        row.appendChild(main);
+        row.appendChild(del);
+        careList.appendChild(row);
+      });
+    }
+
     ["today", "rooms", "rent", "expense"].forEach(t => {
       document.getElementById("view-" + t).classList.toggle("hidden", currentTab !== t);
     });
@@ -1320,9 +1538,20 @@ body {
   function togglePaid(no, paid) {
     const r = getRoom(no);
     r.paidMonth = paid ? ymStr : "";
+    if (paid && PAY_METHODS.indexOf(r.payMethod) < 0) r.payMethod = "계좌이체";
     saveRoom(no, r);
     render();
-    showToast(no + "호 " + (paid ? "입금 확인했어요" : "미납으로 바꿨어요"));
+    showToast(no + "호 " + (paid ? payMethodOf(r) + " 입금 확인했어요" : "미납으로 바꿨어요"));
+  }
+
+  function toggleCare(id) {
+    const list = getCares();
+    const c = list.find(x => x.id === id);
+    if (!c) return;
+    c.done = !c.done;
+    writeJSON(K_CARES, list);
+    render();
+    showToast(c.done ? "완료로 바꿨어요" : "처리 중으로 되돌렸어요");
   }
 
   function extendRoom(no, months) {
@@ -1360,6 +1589,8 @@ body {
     document.getElementById("fDepDeduct").value = r.depDeduct || 0;
     document.getElementById("fClean").value = r.clean || "clean";
     document.getElementById("fMemo").value = r.memo || "";
+    document.getElementById("fRoomType").value = roomTypeOf(r);
+    document.getElementById("fPayMethod").value = payMethodOf(r);
     updateModalPreviews();
     document.getElementById("roomSheet").classList.add("open");
   }
@@ -1398,7 +1629,9 @@ body {
       payDay: Math.min(31, Math.max(1, Number(document.getElementById("fPayDay").value) || 1)),
       paidMonth: document.getElementById("fPaid").value === "1" ? ymStr : "",
       clean: document.getElementById("fClean").value,
-      memo: document.getElementById("fMemo").value.trim()
+      memo: document.getElementById("fMemo").value.trim(),
+      roomType: document.getElementById("fRoomType").value,
+      payMethod: document.getElementById("fPayMethod").value || "계좌이체"
     };
     saveRoom(editingRoomNo, data);
     document.getElementById("roomSheet").classList.remove("open");
@@ -1416,7 +1649,10 @@ body {
     const base = normMoney(document.getElementById("fBaseRent").value) || 450000;
 
     if (!name) {
-      saveRoom(no, emptyRoom(base));
+      const er = emptyRoom(base);
+      er.roomType = document.getElementById("fRoomType").value;
+      er.payMethod = document.getElementById("fPayMethod").value || "계좌이체";
+      saveRoom(no, er);
       document.getElementById("roomSheet").classList.remove("open");
       render();
       showToast(no + "호 빈방으로 정리했어요");
@@ -1433,7 +1669,10 @@ body {
           logs.push({ id: "d" + Date.now(), room: no, name, deposit: dep, deduct: ded, returned: ret, date: todayStr });
           writeJSON(K_DEPLOG, logs);
         }
-        saveRoom(no, emptyRoom(base, "dirty"));
+        const er = emptyRoom(base, "dirty");
+        er.roomType = document.getElementById("fRoomType").value;
+        er.payMethod = document.getElementById("fPayMethod").value || "계좌이체";
+        saveRoom(no, er);
         document.getElementById("roomSheet").classList.remove("open");
         render();
         showToast(no + "호 퇴실 처리 · 청소 전으로 바꿨어요");
@@ -1490,8 +1729,75 @@ body {
     showToast("지출을 추가했어요");
   });
 
+  function populateCareRoomSelect() {
+    const sel = document.getElementById("cRoom");
+    sel.textContent = "";
+    const all = document.createElement("option");
+    all.value = "";
+    all.textContent = "공용 · 전체";
+    sel.appendChild(all);
+    getRoomList().forEach(no => {
+      const o = document.createElement("option");
+      o.value = no;
+      o.textContent = no + "호";
+      sel.appendChild(o);
+    });
+  }
+  document.getElementById("addCareBtn").addEventListener("click", () => {
+    populateCareRoomSelect();
+    document.getElementById("cRoom").value = "";
+    document.getElementById("cText").value = "";
+    document.getElementById("careSheet").classList.add("open");
+  });
+  const closeCare = () => document.getElementById("careSheet").classList.remove("open");
+  document.getElementById("closeCareSheet").addEventListener("click", closeCare);
+  document.getElementById("cancelCareBtn").addEventListener("click", closeCare);
+  document.getElementById("saveCareBtn").addEventListener("click", () => {
+    const text = document.getElementById("cText").value.trim();
+    if (!text) { showToast("수리 · 점검 내용을 입력해 주세요"); return; }
+    const list = getCares();
+    list.push({
+      id: "c" + Date.now(),
+      room: document.getElementById("cRoom").value,
+      text,
+      done: false,
+      date: todayStr
+    });
+    writeJSON(K_CARES, list);
+    closeCare();
+    render();
+    showToast("수리 · 점검 메모를 추가했어요");
+  });
+  document.getElementById("todayCareBanner").addEventListener("click", () => {
+    currentTab = "expense";
+    sessionStorage.setItem("gw:tab", currentTab);
+    render();
+    window.scrollTo(0, 0);
+  });
+
+  function populateDeleteRoomSelect() {
+    const sel = document.getElementById("sRoomDelete");
+    sel.textContent = "";
+    const list = getRoomList().slice().sort((a, b) => Number(a) - Number(b));
+    if (!list.length) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = "등록된 호실이 없어요";
+      sel.appendChild(o);
+      return;
+    }
+    list.forEach(no => {
+      const o = document.createElement("option");
+      o.value = no;
+      const r = getRoom(no);
+      o.textContent = no + "호" + (isOccupied(r) ? " · " + r.name : " · 빈방");
+      sel.appendChild(o);
+    });
+  }
+
   document.getElementById("openSettingsBtn").addEventListener("click", () => {
     document.getElementById("sName").value = getMeta().name || "";
+    populateDeleteRoomSelect();
     document.getElementById("setSheet").classList.add("open");
   });
   document.getElementById("closeSetSheet").addEventListener("click", () => {
@@ -1517,8 +1823,29 @@ body {
     }
     list.sort((a, b) => Number(a) - Number(b));
     writeJSON(K_ROOMS, list);
+    populateDeleteRoomSelect();
     render();
     showToast(added + "개 호실을 추가했어요");
+  });
+
+  document.getElementById("deleteRoomBtn").addEventListener("click", () => {
+    const no = document.getElementById("sRoomDelete").value;
+    if (!no) { showToast("삭제할 호실이 없어요"); return; }
+    const r = getRoom(no);
+    const occ = isOccupied(r);
+    askConfirm(
+      no + "호 삭제",
+      no + "호" + (occ ? " (" + r.name + "님 입실 중)" : "") + "를 목록에서 지울까요? 호실에 적어 둔 내용도 함께 사라져요.",
+      "호실 삭제",
+      () => {
+        const list = getRoomList().filter(x => x !== no);
+        writeJSON(K_ROOMS, list);
+        localStorage.removeItem(K_ROOM_PREFIX + no);
+        populateDeleteRoomSelect();
+        render();
+        showToast(no + "호를 삭제했어요");
+      }
+    );
   });
 
   document.getElementById("newMonthResetBtn").addEventListener("click", () => {
@@ -1537,9 +1864,15 @@ body {
     const meta = getMeta();
     meta.isSample = false;
     writeJSON(K_META, meta);
-    getRoomList().forEach(no => saveRoom(no, emptyRoom(getRoom(no).baseRent || 450000)));
+    getRoomList().forEach(no => {
+      const prev = getRoom(no);
+      const er = emptyRoom(prev.baseRent || 450000);
+      er.roomType = roomTypeOf(prev);
+      saveRoom(no, er);
+    });
     writeJSON(K_EXP, []);
     writeJSON(K_DEPLOG, []);
+    writeJSON(K_CARES, []);
     render();
     showToast("예시를 비웠어요. 이제 호실을 눌러 입력해 보세요!");
   }
@@ -1553,7 +1886,7 @@ body {
 
   document.getElementById("exportJsonBtn").addEventListener("click", () => {
     const payload = {
-      meta: getMeta(), roomList: getRoomList(), rooms: {}, expenses: getExpenses(), depLogs: getDepLogs(), exportedAt: new Date().toISOString()
+      meta: getMeta(), roomList: getRoomList(), rooms: {}, expenses: getExpenses(), depLogs: getDepLogs(), cares: getCares(), exportedAt: new Date().toISOString()
     };
     payload.roomList.forEach(no => { payload.rooms[no] = getRoom(no); });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1566,6 +1899,39 @@ body {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast("백업 파일을 저장했어요");
+  });
+
+  document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    const header = ["호실", "입실자", "방종류", "정가", "할인", "실월세", "보증금", "입금여부", "결제수단", "만기일", "메모"];
+    const rows = [header];
+    getRoomList().forEach(no => {
+      const r = getRoom(no);
+      const occ = isOccupied(r);
+      rows.push([
+        no,
+        r.name || "",
+        roomTypeOf(r),
+        Number(r.baseRent ?? r.rent) || 0,
+        Number(r.discount) || 0,
+        finalRent(r),
+        Number(r.deposit) || 0,
+        occ ? (isPaid(r) ? "완납" : "미납") : "빈방",
+        occ ? payMethodOf(r) : "",
+        r.end || "",
+        r.memo || ""
+      ]);
+    });
+    const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "고시원현황_" + todayStr + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("엑셀(CSV) 파일을 저장했어요");
   });
 
   document.getElementById("importJsonInput").addEventListener("change", (e) => {
@@ -1581,6 +1947,7 @@ body {
         data.roomList.forEach(no => writeJSON(K_ROOM_PREFIX + no, (data.rooms && data.rooms[no]) || emptyRoom()));
         writeJSON(K_EXP, Array.isArray(data.expenses) ? data.expenses : []);
         writeJSON(K_DEPLOG, Array.isArray(data.depLogs) ? data.depLogs : []);
+        writeJSON(K_CARES, Array.isArray(data.cares) ? data.cares : []);
         localStorage.setItem(K_INIT, "1");
         document.getElementById("setSheet").classList.remove("open");
         render();
