@@ -492,7 +492,7 @@ body {
 
     <div class="card">
       <div class="sec-head">
-        <div class="sec-title">7일 안에 만기 · 연장 확인</div>
+        <div class="sec-title">14일 안에 만기 · 연장 확인</div>
         <div class="sec-count" id="todayExpiringCount">0곳</div>
       </div>
       <div id="todayExpiringList"></div>
@@ -895,7 +895,7 @@ body {
   function isExpiring(r) {
     if (!isOccupied(r) || !r.end) return false;
     const dl = daysLeft(r.end);
-    return dl !== null && dl <= 7;
+    return dl !== null && dl <= 14;
   }
 
   let currentTab = sessionStorage.getItem("gw:tab") || "today";
@@ -1001,7 +1001,7 @@ body {
     if (!expiringRooms.length) {
       const em = document.createElement("div");
       em.className = "empty";
-      em.textContent = "일주일 안에 만기되는 방이 없어요.";
+      em.textContent = "14일 안에 만기되는 방이 없어요.";
       eList.appendChild(em);
     } else {
       expiringRooms.forEach(r => {
