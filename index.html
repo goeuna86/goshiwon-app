@@ -520,6 +520,38 @@ body {
 .guide-lines { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 1.55; font-weight: 500; }
 .guide-lines li::marker { color: var(--quiet); font-weight: 800; }
 
+.msg-recipient { margin-bottom: 12px; }
+.msg-recipient .chips { margin-bottom: 0; }
+.msg-tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.msg-tpl {
+  appearance: none; border: none; background: var(--fill); color: var(--text);
+  min-height: 48px; padding: 0 8px; border-radius: 12px;
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.msg-tpl.active { background: var(--key); color: var(--on-key); }
+.msg-tpl:active { transform: scale(.97); }
+.msg-to { font-size: 14px; font-weight: 700; color: var(--quiet); margin: 0 0 8px; line-height: 1.45; }
+.msg-to strong { color: var(--text); }
+.msg-warn { color: var(--red); font-weight: 700; }
+.msg-area {
+  display: block; width: 100%; min-height: 210px; resize: vertical;
+  border: none; border-radius: 14px; background: var(--fill); color: var(--text);
+  padding: 14px; font: inherit; font-size: 16px; line-height: 1.55; font-weight: 500;
+}
+.msg-area:focus { outline: 2px solid var(--key); }
+.msg-account {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--fill); border-radius: 14px; padding: 8px 10px 8px 12px; margin: 12px 0 0;
+  font-size: 14px; font-weight: 700;
+}
+.msg-account-text { min-width: 0; color: var(--quiet); overflow-wrap: anywhere; }
+.msg-account-text strong { color: var(--text); }
+.msg-account .btn { flex-shrink: 0; }
+.msg-send-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.msg-send-grid .btn { min-height: 50px; }
+.msg-note { font-size: 13px; color: var(--quiet); margin: 10px 0 0; line-height: 1.5; }
+
 .toast {
   position: fixed;
   left: 50%;
@@ -732,6 +764,7 @@ body {
       <div class="sheet-title" id="roomSheetTitle">201호</div>
       <button class="btn btn-fill" id="closeRoomSheet" type="button" style="min-height:36px;padding:0 12px;font-size:14px">닫기</button>
     </div>
+    <button class="btn btn-fill btn-block" id="openRoomMsgBtn" type="button" style="margin-bottom:16px">💬 안내 보내기</button>
     <div class="field">
       <label for="fName">입실자 이름 (비워두면 빈방)</label>
       <input id="fName" type="text" placeholder="예: 김민수">
@@ -955,6 +988,7 @@ body {
       <input id="sName" type="text" placeholder="예: 행복고시원">
     </div>
     <button class="btn btn-key btn-block" id="saveMetaBtn" type="button" style="margin-bottom:16px">이름 저장</button>
+    <button class="btn btn-fill btn-block" id="openMsgSetFromSettingsBtn" type="button" style="margin-bottom:16px">⚙️ 계좌 설정 (입금 계좌)</button>
 
     <div class="sec-head"><div class="sec-title" style="font-size:16px">호실 새로 만들기</div></div>
     <div class="two-col">
@@ -1010,18 +1044,57 @@ body {
   </div>
 </div>
 
-<!-- SMS Preview Sheet -->
-<div class="backdrop" id="smsSheet">
+<!-- Message Guide Sheet -->
+<div class="backdrop" id="msgSheet">
   <div class="sheet">
     <div class="sheet-head">
-      <div class="sheet-title">안내 문자</div>
-      <button class="btn btn-fill" id="closeSmsSheet" type="button" style="min-height:36px;padding:0 12px;font-size:14px">닫기</button>
+      <div class="sheet-title">💬 안내 보내기</div>
+      <button class="btn btn-fill" id="closeMsgSheet" type="button" style="min-height:36px;padding:0 12px;font-size:14px">닫기</button>
     </div>
-    <p style="margin:0 0 10px; color:var(--quiet); font-size:14px;">아래 문장을 길게 눌러 복사해서 보내세요.</p>
-    <div id="smsBody" style="background:var(--fill); border-radius:14px; padding:14px; font-size:16px; line-height:1.5; user-select:all; -webkit-user-select:all;"></div>
-    <div class="sheet-btns">
-      <button class="btn btn-key" id="closeSmsBtn" type="button">닫기</button>
+    <div class="msg-recipient hidden" id="msgRecipientBox">
+      <div class="seg-label">받는 사람</div>
+      <div class="chips" id="msgRecipientChips"></div>
     </div>
+    <div class="seg-label">상황에 맞게 골라 주세요</div>
+    <div class="msg-tpl-grid" id="msgTplGrid" role="group" aria-label="안내 문구 종류">
+      <button class="msg-tpl" type="button" data-tpl="rent" aria-pressed="false">월세 납부 안내</button>
+      <button class="msg-tpl" type="button" data-tpl="expiry" aria-pressed="false">만기 연장 확인</button>
+      <button class="msg-tpl" type="button" data-tpl="movein" aria-pressed="false">입실 안내</button>
+      <button class="msg-tpl" type="button" data-tpl="moveout" aria-pressed="false">퇴실 안내</button>
+    </div>
+    <div class="msg-to" id="msgToLine"></div>
+    <textarea class="msg-area" id="msgText" rows="8" aria-label="보낼 문구"></textarea>
+    <div class="msg-account">
+      <div class="msg-account-text" id="msgAccountText"></div>
+      <button class="btn btn-fill btn-sm" id="openMsgSetFromMsgBtn" type="button">⚙️ 계좌 설정</button>
+    </div>
+    <div class="msg-send-grid">
+      <button class="btn btn-green" id="msgSendSmsBtn" type="button">문자 보내기</button>
+      <button class="btn btn-key" id="msgShareBtn" type="button">카톡·공유하기</button>
+    </div>
+    <button class="btn btn-fill btn-block" id="msgCopyBtn" type="button" style="margin-top:8px;min-height:50px">문구 복사</button>
+    <p class="msg-note">문구는 위 칸에서 바로 고칠 수 있어요. 카톡은 '카톡·공유하기'에서 카카오톡을 고르거나, 복사한 문구를 카톡방에 붙여넣으면 돼요.</p>
+  </div>
+</div>
+
+<!-- Message Account Settings Sheet -->
+<div class="backdrop" id="msgSetSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">⚙️ 계좌 설정</div>
+      <button class="btn btn-fill" id="closeMsgSetSheet" type="button" style="min-height:36px;padding:0 12px;font-size:14px">닫기</button>
+    </div>
+    <p class="msg-note" style="margin:0 0 14px">안내 문자에 넣을 고시원 이름과 입금 계좌를 한 번만 저장해 두면 문구에 자동으로 들어가요.</p>
+    <div class="field">
+      <label for="msName">고시원 이름 (안내 문자에 표시 · 비우면 지금 고시원 이름)</label>
+      <input id="msName" type="text" placeholder="예: 행복고시원">
+    </div>
+    <div class="field">
+      <label for="msAccount">입금 계좌번호</label>
+      <input id="msAccount" type="text" placeholder="예: 국민 123-456-7890 홍길동">
+    </div>
+    <button class="btn btn-key btn-block" id="saveMsgSetBtn" type="button" style="margin-bottom:8px">저장하기</button>
+    <button class="btn btn-fill btn-block" id="closeMsgSetBottomBtn" type="button">닫기</button>
   </div>
 </div>
 
@@ -1054,6 +1127,7 @@ body {
   const K_CARES = "gw:cares";
   const K_HISTORY = "gw:history";
   const K_SORT = "gw:roomSort";
+  const K_MSG = "gw:msgSettings";
   const ROOM_SORTS = ["number", "payday", "end", "vacant", "rent"];
   const PAY_METHODS = ["계좌이체", "현금", "현금영수증", "카드"];
   const ROOM_TYPES = ["외창", "내창", "원룸형", "기타"];
@@ -1285,6 +1359,18 @@ body {
   }
 
   function getMeta() { return readJSON(K_META, { name: "우리 고시원", isSample: false }); }
+  function getMsgSettings() {
+    const s = readJSON(K_MSG, {});
+    return {
+      name: String((s && s.name) || "").trim(),
+      account: String((s && s.account) || "").trim()
+    };
+  }
+  function koDate(ymd) {
+    const m = String(ymd || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    return Number(m[1]) + "년 " + Number(m[2]) + "월 " + Number(m[3]) + "일";
+  }
   function getRoomList() { return readJSON(K_ROOMS, []); }
   function getRoom(no) {
     const r = readJSON(K_ROOM_PREFIX + no, emptyRoom());
@@ -1500,6 +1586,8 @@ body {
   let rentFilter = "unpaid";
   let editingRoomNo = null;
   let confirmAction = null;
+  let msgCtx = null;
+  const MSG_COPY_DONE = "복사됐어요! 카톡방에 붙여넣기 하세요";
 
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -2075,13 +2163,8 @@ body {
           const copyBtn = document.createElement("button");
           copyBtn.type = "button";
           copyBtn.className = "btn btn-fill btn-sm";
-          copyBtn.textContent = "안내 문자";
-          copyBtn.addEventListener("click", () => {
-            const msg = "[" + (meta.name || "고시원") + "] " + r.name + "님(" + r.no + "호) " +
-              (today.getMonth() + 1) + "월 월세 " + won(finalRent(r)) + "원 납부 안내드립니다. 확인 부탁드립니다.";
-            document.getElementById("smsBody").textContent = msg;
-            document.getElementById("smsSheet").classList.add("open");
-          });
+          copyBtn.textContent = "💬 안내 보내기";
+          copyBtn.addEventListener("click", () => openMsgSheet(r, { source: "rent", tpl: "rent" }));
 
           const payBtn = document.createElement("button");
           payBtn.type = "button";
@@ -2685,7 +2768,7 @@ body {
 
   document.getElementById("exportJsonBtn").addEventListener("click", () => {
     const payload = {
-      meta: getMeta(), roomList: getRoomList(), rooms: {}, expenses: getExpenses(), depLogs: getDepLogs(), cares: getCares(), history: getHistory(), exportedAt: new Date().toISOString()
+      meta: getMeta(), roomList: getRoomList(), rooms: {}, expenses: getExpenses(), depLogs: getDepLogs(), cares: getCares(), history: getHistory(), msgSettings: getMsgSettings(), exportedAt: new Date().toISOString()
     };
     payload.roomList.forEach(no => { payload.rooms[no] = getRoom(no); });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -2759,6 +2842,9 @@ body {
         writeJSON(K_DEPLOG, Array.isArray(data.depLogs) ? data.depLogs : []);
         writeJSON(K_CARES, Array.isArray(data.cares) ? data.cares : []);
         writeJSON(K_HISTORY, Array.isArray(data.history) ? data.history.filter(h => h && typeof h.month === "string") : []);
+        if (data.msgSettings && typeof data.msgSettings === "object") {
+          writeJSON(K_MSG, { name: String(data.msgSettings.name || "").trim(), account: String(data.msgSettings.account || "").trim() });
+        }
         localStorage.setItem(K_INIT, "1");
         document.getElementById("setSheet").classList.remove("open");
         render();
@@ -2779,11 +2865,327 @@ body {
     confirmAction = null;
   });
 
-  document.getElementById("closeSmsSheet").addEventListener("click", () => {
-    document.getElementById("smsSheet").classList.remove("open");
+  /* ===== 문자 · 카톡 안내 보내기 ===== */
+  function msgRecipientOf(room, kind) {
+    if (kind === "next" && hasNextRes(room)) {
+      const n = room.nextRes || {};
+      return {
+        kind: "next",
+        name: String(n.name || "").trim() || "예약자",
+        phone: String(n.phone || "").trim(),
+        start: validYMD(n.start),
+        end: validYMD(n.end)
+      };
+    }
+    return {
+      kind: "tenant",
+      name: String((room && room.name) || "").trim(),
+      phone: String((room && room.phone) || "").trim(),
+      start: validYMD(room && room.start),
+      end: validYMD(room && room.end)
+    };
+  }
+
+  function buildMsgText(tpl, room, recipientKind) {
+    const ms = getMsgSettings();
+    const host = "[" + (ms.name || getMeta().name || "우리 고시원") + "]";
+    const to = msgRecipientOf(room, recipientKind);
+    const who = to.name ? to.name + "님" : "입주자님";
+    const roomLabel = room.no + "호";
+    const account = ms.account || "(계좌 설정에서 입금 계좌를 넣어 주세요)";
+    const lines = [];
+    if (tpl === "expiry") {
+      lines.push(host);
+      lines.push(who + ", 안녕하세요.");
+      lines.push(roomLabel + " 만기 연장 확인차 연락드립니다.");
+      lines.push("");
+      lines.push("· 만기일: " + (koDate(to.end) || "(만기일을 확인해 주세요)"));
+      lines.push("");
+      lines.push("계속 거주하실 예정이면 연장 여부를 알려 주세요.");
+      lines.push("편하게 회신 부탁드립니다. 감사합니다.");
+      return lines.join("\n");
+    }
+    if (tpl === "movein") {
+      lines.push(host);
+      lines.push(who + ", 안녕하세요.");
+      lines.push(roomLabel + " 입실 안내드립니다.");
+      lines.push("");
+      lines.push("· 입실일: " + (koDate(to.start) || "(날짜 확인 필요)"));
+      lines.push("· 호실: " + roomLabel);
+      lines.push("");
+      lines.push("입실 시간과 준비물이 궁금하시면 편하게 연락 주세요.");
+      lines.push("입실일에 뵙겠습니다. 감사합니다.");
+      return lines.join("\n");
+    }
+    if (tpl === "moveout") {
+      const dep = Number(room.deposit) || 0;
+      const ded = Number(room.depDeduct) || 0;
+      const ret = Math.max(0, dep - ded);
+      lines.push(host);
+      lines.push(who + ", 안녕하세요.");
+      lines.push(roomLabel + " 퇴실 안내드립니다.");
+      lines.push("");
+      lines.push("· 퇴실일: " + (koDate(to.end) || "(퇴실일을 확인해 주세요)"));
+      lines.push("· 보증금: " + won(dep) + "원");
+      if (ded > 0) {
+        lines.push("· 보증금 정산: " + won(dep) + "원 - 차감 " + won(ded) + "원 = " + won(ret) + "원 환급 예정");
+      } else {
+        lines.push("· 보증금 정산: " + won(ret) + "원 전액 환급 예정");
+      }
+      lines.push("");
+      lines.push("퇴실 당일 열쇠 반납과 짐 정리를 부탁드립니다.");
+      lines.push("보증금은 퇴실 확인 후 정산해 드리겠습니다. 감사합니다.");
+      return lines.join("\n");
+    }
+    const dueWord = isPaid(room) ? "다음 달" : "이번 달";
+    lines.push(host);
+    lines.push(who + ", 안녕하세요.");
+    lines.push(roomLabel + " 월세 납부 안내드립니다.");
+    lines.push("");
+    lines.push("· " + dueWord + " 월세: " + won(finalRent(room)) + "원");
+    lines.push("· 납부일: 매달 " + (Number(room.payDay) || 1) + "일");
+    lines.push("· 입금 계좌: " + account);
+    lines.push("");
+    lines.push("확인 후 입금 부탁드립니다. 감사합니다.");
+    return lines.join("\n");
+  }
+
+  function renderMsgSheet(regenerate) {
+    if (!msgCtx) return;
+    const room = msgCtx.room;
+    const hasNext = hasNextRes(room);
+    const hasTenant = isOccupied(room);
+
+    const box = document.getElementById("msgRecipientBox");
+    const chips = document.getElementById("msgRecipientChips");
+    chips.textContent = "";
+    if (hasTenant && hasNext) {
+      box.classList.remove("hidden");
+      [["tenant", "입실자 " + (room.name || "")], ["next", "다음 예약자 " + nextResName(room.nextRes)]].forEach(pair => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip" + (msgCtx.recipient === pair[0] ? " active" : "");
+        b.textContent = pair[1];
+        b.dataset.msgRecipient = pair[0];
+        b.addEventListener("click", () => {
+          if (!msgCtx || msgCtx.recipient === pair[0]) return;
+          msgCtx.recipient = pair[0];
+          if (pair[0] === "next") msgCtx.tpl = "movein";
+          renderMsgSheet(true);
+        });
+        chips.appendChild(b);
+      });
+    } else {
+      box.classList.add("hidden");
+    }
+
+    document.querySelectorAll("#msgTplGrid .msg-tpl").forEach(b => {
+      const on = b.dataset.tpl === msgCtx.tpl;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+
+    const to = msgRecipientOf(room, msgCtx.recipient);
+    const toLine = document.getElementById("msgToLine");
+    toLine.textContent = "";
+    toLine.appendChild(document.createTextNode("받는 사람: "));
+    const nameSpan = document.createElement("strong");
+    nameSpan.textContent = to.name ? to.name + "님" : "이름 없음";
+    toLine.appendChild(nameSpan);
+    if (to.phone) {
+      toLine.appendChild(document.createTextNode(" · " + to.phone));
+    } else {
+      const w = document.createElement("span");
+      w.className = "msg-warn";
+      w.textContent = " · 연락처가 없어요 (방 관리에서 적어 주세요)";
+      toLine.appendChild(w);
+    }
+
+    const ms = getMsgSettings();
+    const accEl = document.getElementById("msgAccountText");
+    accEl.textContent = "";
+    accEl.appendChild(document.createTextNode("입금 계좌: "));
+    const accStrong = document.createElement("strong");
+    accStrong.textContent = ms.account || "아직 없어요";
+    accEl.appendChild(accStrong);
+
+    if (regenerate) {
+      document.getElementById("msgText").value = buildMsgText(msgCtx.tpl, room, msgCtx.recipient);
+      autosizeMsgText();
+    }
+  }
+
+  function autosizeMsgText() {
+    const el = document.getElementById("msgText");
+    el.style.height = "auto";
+    const h = Math.max(210, Math.min(el.scrollHeight + 6, 460));
+    el.style.height = h + "px";
+  }
+
+  function openMsgSheet(room, opts) {
+    if (!room) return;
+    const hasNext = hasNextRes(room);
+    const hasTenant = isOccupied(room);
+    if (!hasTenant && !hasNext) {
+      showToast("입실자나 다음 예약자가 없어요. 이름을 먼저 적어 주세요");
+      return;
+    }
+    const o = opts || {};
+    let recipient = o.recipient || "tenant";
+    if (!hasTenant) recipient = "next";
+    else if (recipient === "next" && !hasNext) recipient = "tenant";
+    let tpl = o.tpl || "";
+    if (!tpl) {
+      if (recipient === "next") tpl = "movein";
+      else if (o.source === "rent") tpl = "rent";
+      else if (!isPaid(room)) tpl = "rent";
+      else if (isExpiring(room)) tpl = "expiry";
+      else tpl = "rent";
+    }
+    msgCtx = { room: Object.assign({}, room), recipient, tpl };
+    document.getElementById("msgSheet").classList.add("open");
+    renderMsgSheet(true);
+  }
+
+  function readRoomFormSnapshot(no) {
+    const base = getRoom(no);
+    const nr = readNextResForm();
+    const snap = Object.assign({}, base, {
+      no,
+      name: document.getElementById("fName").value.trim(),
+      phone: formatPhoneInput(document.getElementById("fPhone").value) || document.getElementById("fPhone").value.trim(),
+      baseRent: normMoney(document.getElementById("fBaseRent").value),
+      discount: normMoney(document.getElementById("fDiscount").value),
+      start: document.getElementById("fStart").value,
+      end: document.getElementById("fEnd").value,
+      payDay: Math.min(31, Math.max(1, Number(document.getElementById("fPayDay").value) || 1)),
+      paidMonth: document.getElementById("fPaid").value === "1" ? ymStr : "",
+      deposit: normMoney(document.getElementById("fDeposit").value),
+      depDeduct: normMoney(document.getElementById("fDepDeduct").value)
+    });
+    if (nr) snap.nextRes = nr; else delete snap.nextRes;
+    return snap;
+  }
+
+  function smsHref(phone, body) {
+    const num = String(phone || "").replace(/[^\d+]/g, "");
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    return "sms:" + num + (isIOS ? "&" : "?") + "body=" + encodeURIComponent(body);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (err) {}
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "-9999px";
+    ta.style.opacity = "0";
+    ta.style.fontSize = "16px";
+    document.body.appendChild(ta);
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch (err) {
+      ta.remove();
+      return false;
+    }
+  }
+
+  function msgTextValue() {
+    return document.getElementById("msgText").value;
+  }
+  function msgPhoneValue() {
+    if (!msgCtx) return "";
+    return msgRecipientOf(msgCtx.room, msgCtx.recipient).phone;
+  }
+
+  document.getElementById("openRoomMsgBtn").addEventListener("click", () => {
+    if (!editingRoomNo) return;
+    openMsgSheet(readRoomFormSnapshot(editingRoomNo), { source: "room" });
   });
-  document.getElementById("closeSmsBtn").addEventListener("click", () => {
-    document.getElementById("smsSheet").classList.remove("open");
+
+  document.querySelectorAll("#msgTplGrid .msg-tpl").forEach(b => {
+    b.addEventListener("click", () => {
+      if (!msgCtx) return;
+      msgCtx.tpl = b.dataset.tpl;
+      if (msgCtx.tpl === "movein" && hasNextRes(msgCtx.room)) msgCtx.recipient = "next";
+      renderMsgSheet(true);
+    });
+  });
+
+  document.getElementById("msgSendSmsBtn").addEventListener("click", () => {
+    const text = msgTextValue().trim();
+    if (!text) { showToast("보낼 문구가 비어 있어요"); return; }
+    const phone = msgPhoneValue();
+    if (!phone) { showToast("전화번호가 없어요. 방 관리에서 연락처를 먼저 적어 주세요"); return; }
+    const a = document.createElement("a");
+    a.href = smsHref(phone, text);
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 500);
+  });
+
+  document.getElementById("msgShareBtn").addEventListener("click", async () => {
+    const text = msgTextValue();
+    if (!text.trim()) { showToast("보낼 문구가 없어요"); return; }
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text });
+        showToast("공유 화면을 열었어요");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    const ok = await copyText(text);
+    showToast(ok ? MSG_COPY_DONE : "복사에 실패했어요. 문구를 길게 눌러 복사해 주세요");
+  });
+
+  document.getElementById("msgCopyBtn").addEventListener("click", async () => {
+    const text = msgTextValue();
+    if (!text.trim()) { showToast("복사할 문구가 없어요"); return; }
+    const ok = await copyText(text);
+    showToast(ok ? MSG_COPY_DONE : "복사에 실패했어요. 문구를 길게 눌러 복사해 주세요");
+  });
+
+  document.getElementById("closeMsgSheet").addEventListener("click", () => {
+    document.getElementById("msgSheet").classList.remove("open");
+  });
+  document.getElementById("msgText").addEventListener("input", autosizeMsgText);
+
+  function openMsgSetSheet() {
+    const ms = getMsgSettings();
+    document.getElementById("msName").value = ms.name || "";
+    document.getElementById("msAccount").value = ms.account || "";
+    document.getElementById("msgSetSheet").classList.add("open");
+  }
+  function closeMsgSetSheet() {
+    document.getElementById("msgSetSheet").classList.remove("open");
+  }
+  document.getElementById("openMsgSetFromMsgBtn").addEventListener("click", openMsgSetSheet);
+  document.getElementById("openMsgSetFromSettingsBtn").addEventListener("click", openMsgSetSheet);
+  document.getElementById("closeMsgSetSheet").addEventListener("click", closeMsgSetSheet);
+  document.getElementById("closeMsgSetBottomBtn").addEventListener("click", closeMsgSetSheet);
+  document.getElementById("saveMsgSetBtn").addEventListener("click", () => {
+    const name = document.getElementById("msName").value.trim();
+    const account = document.getElementById("msAccount").value.trim();
+    writeJSON(K_MSG, { name, account });
+    closeMsgSetSheet();
+    if (msgCtx) renderMsgSheet(true);
+    showToast("계좌 설정을 저장했어요");
   });
 
   const GUIDE_STEPS = [
@@ -2815,7 +3217,7 @@ body {
       title: "월세 입금 · 안내문자 · 보증금 (월세 탭)",
       lines: [
         "'월세' 탭에서 안 들어온 방을 보고 수납 수단(계좌이체·현금·현금영수증·카드)을 고른 뒤 '입금 확인'을 누르면 완납으로 바뀌어요. 잘못 눌렀으면 '미납으로 되돌리기'를 누르세요.",
-        "'안내 문자'를 누르면 보낼 문장이 나와요. 문장을 길게 눌러 복사한 뒤 문자로 보내세요.",
+        "'💬 안내 보내기'를 누르면 월세·만기·입실·퇴실 안내 문구가 자동으로 만들어지고, '문자 보내기'로 문자 앱을 열거나 '카톡·공유하기'·'문구 복사'로 보낼 수 있어요. '⚙️ 계좌 설정'에 입금 계좌를 저장해 두면 문구에 자동으로 들어가요.",
         "'보증금 정산'에서는 보관 중인 보증금과 돌려준 내역을 볼 수 있어요. 퇴실 시 차감액은 방 관리 창의 '퇴실 시 차감'에 적어요."
       ]
     },
