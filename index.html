@@ -240,6 +240,10 @@ body {
 .chip.active { background: var(--key); color: var(--on-key); }
 .chip:active { transform: scale(.97); }
 
+.sort-head { font-size: 13px; font-weight: 700; color: var(--quiet); margin: 2px 0 6px; }
+.sort-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip.sort-chip { border-radius: 12px; }
+
 .room-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -625,6 +629,14 @@ body {
       <button class="chip" data-filter="unpaid" type="button">미납</button>
       <button class="chip" data-filter="expiring" type="button">만기 임박</button>
       <button class="chip" data-filter="next" type="button">예약 있음</button>
+    </div>
+    <div class="sort-head" id="roomSortLabel">정렬 순서</div>
+    <div class="sort-chips" id="roomSorts" role="group" aria-labelledby="roomSortLabel">
+      <button class="chip sort-chip active" data-sort="number" type="button" aria-pressed="true">방번호순</button>
+      <button class="chip sort-chip" data-sort="payday" type="button" aria-pressed="false">납부일순</button>
+      <button class="chip sort-chip" data-sort="end" type="button" aria-pressed="false">만기일순</button>
+      <button class="chip sort-chip" data-sort="vacant" type="button" aria-pressed="false">공실 먼저</button>
+      <button class="chip sort-chip" data-sort="rent" type="button" aria-pressed="false">월세 높은순</button>
     </div>
     <div class="room-grid" id="roomGrid"></div>
   </section>
@@ -1041,6 +1053,8 @@ body {
   const K_DEPLOG = "gw:deplog";
   const K_CARES = "gw:cares";
   const K_HISTORY = "gw:history";
+  const K_SORT = "gw:roomSort";
+  const ROOM_SORTS = ["number", "payday", "end", "vacant", "rent"];
   const PAY_METHODS = ["계좌이체", "현금", "현금영수증", "카드"];
   const ROOM_TYPES = ["외창", "내창", "원룸형", "기타"];
 
@@ -1362,6 +1376,79 @@ body {
     return dl !== null && dl <= 14;
   }
 
+  /* 호실 정렬: 방번호순 · 납부일순 · 만기일순 · 공실 먼저 · 월세 높은순 */
+  function readRoomSort() {
+    try {
+      const v = localStorage.getItem(K_SORT);
+      return ROOM_SORTS.indexOf(v) >= 0 ? v : "number";
+    } catch (e) { return "number"; }
+  }
+  function roomNoCmp(a, b) {
+    const sa = String(a == null ? "" : a).trim();
+    const sb = String(b == null ? "" : b).trim();
+    const na = Number(sa), nb = Number(sb);
+    if (sa !== "" && sb !== "" && isFinite(na) && isFinite(nb)) return na - nb;
+    return sa.localeCompare(sb, "ko", { numeric: true });
+  }
+  function validYMD(v) {
+    const s = String(v || "");
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "";
+  }
+  /* 다음 입실료 납부일: 이번 달 미납이면 이번 달 납부일(이미 지났으면 연체로 맨 앞), 입금 완료면 다음 달 납부일 */
+  function nextPayDateOf(r) {
+    if (!isOccupied(r)) return "";
+    const pd = Number(r.payDay);
+    if (!pd || pd < 1) return "";
+    let y = today.getFullYear();
+    let m = today.getMonth();
+    if (isPaid(r)) m += 1;
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    const day = Math.min(Math.floor(pd), lastDay);
+    return toYMD(new Date(y, m, day));
+  }
+  function endDateOf(r) {
+    if (!isOccupied(r)) return "";
+    return validYMD(r.end);
+  }
+  function rentAmountOf(r) {
+    if (isOccupied(r)) return finalRent(r);
+    return Math.max(0, Number(r.baseRent ?? r.rent) || 0);
+  }
+  function sortRooms(list, sortKey) {
+    const arr = list.slice();
+    const byNo = (a, b) => roomNoCmp(a.no, b.no);
+    if (sortKey === "payday") {
+      arr.sort((a, b) => {
+        const da = nextPayDateOf(a), db = nextPayDateOf(b);
+        if (da && db) return da === db ? byNo(a, b) : (da < db ? -1 : 1);
+        if (da) return -1;
+        if (db) return 1;
+        return byNo(a, b);
+      });
+    } else if (sortKey === "end") {
+      arr.sort((a, b) => {
+        const ea = endDateOf(a), eb = endDateOf(b);
+        if (ea && eb) return ea === eb ? byNo(a, b) : (ea < eb ? -1 : 1);
+        if (ea) return -1;
+        if (eb) return 1;
+        return byNo(a, b);
+      });
+    } else if (sortKey === "vacant") {
+      arr.sort((a, b) => {
+        const oa = isOccupied(a) ? 1 : 0, ob = isOccupied(b) ? 1 : 0;
+        return oa === ob ? byNo(a, b) : oa - ob;
+      });
+    } else if (sortKey === "rent") {
+      arr.sort((a, b) => {
+        const va = rentAmountOf(a), vb = rentAmountOf(b);
+        return va === vb ? byNo(a, b) : vb - va;
+      });
+    } else {
+      arr.sort(byNo);
+    }
+    return arr;
+  }
+
   function hasNextRes(r) {
     const n = r && r.nextRes;
     if (!n || typeof n !== "object") return false;
@@ -1409,6 +1496,7 @@ body {
   let currentTab = sessionStorage.getItem("gw:tab") || "today";
   let roomFilter = "all";
   let roomQuery = "";
+  let roomSort = readRoomSort();
   let rentFilter = "unpaid";
   let editingRoomNo = null;
   let confirmAction = null;
@@ -1754,14 +1842,15 @@ body {
       if (roomFilter === "next") return hasNextRes(r);
       return true;
     });
-    if (!filteredRooms.length) {
+    const orderedRooms = sortRooms(filteredRooms, roomSort);
+    if (!orderedRooms.length) {
       const em = document.createElement("div");
       em.className = "empty";
       em.style.gridColumn = "1 / -1";
       em.textContent = "해당하는 호실이 없어요.";
       grid.appendChild(em);
     } else {
-      filteredRooms.forEach(r => {
+      orderedRooms.forEach(r => {
         const tile = document.createElement("button");
         tile.type = "button";
         tile.className = "room-tile";
@@ -2386,6 +2475,23 @@ body {
     render();
   });
 
+  function syncSortChips() {
+    document.querySelectorAll("#roomSorts .chip").forEach(c => {
+      const on = c.dataset.sort === roomSort;
+      c.classList.toggle("active", on);
+      c.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  document.getElementById("roomSorts").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    roomSort = ROOM_SORTS.indexOf(btn.dataset.sort) >= 0 ? btn.dataset.sort : "number";
+    try { localStorage.setItem(K_SORT, roomSort); } catch (err) {}
+    syncSortChips();
+    render();
+  });
+
   document.getElementById("rentFilters").addEventListener("click", (e) => {
     const btn = e.target.closest(".chip");
     if (!btn) return;
@@ -2700,7 +2806,8 @@ body {
         "현금영수증을 발행했으면 방 관리 창의 '🧾 현금영수증'에서 '발행'을 누르고 번호를 적으세요. '입실자 번호 채우기'를 누르면 입실자 연락처가 그대로 들어가요. 발행한 방은 호실 타일과 월세 목록에 표시돼요.",
         "만기일을 넣고 '+1개월 연장', '+3개월 연장' 버튼을 누를 수 있어요. 방을 비울 때는 '퇴실·보증금 정산'을 누르세요.",
         "빈방이 되면 청소 상태를 '청소 전' 또는 '청소 완료'로 바꿔 두세요. '호실' 탭에서 한눈에 보여요.",
-        "다음에 들어올 예약자가 있으면 방 관리 창 아래 '📅 다음 예약자'에 적어 두세요. 호실 타일에 '📅 다음: 이름 · 날짜 입실'로 보이고, 입실할 때 '이 예약자로 입실 처리'를 누르면 한 번에 옮겨져요."
+        "다음에 들어올 예약자가 있으면 방 관리 창 아래 '📅 다음 예약자'에 적어 두세요. 호실 타일에 '📅 다음: 이름 · 날짜 입실'로 보이고, 입실할 때 '이 예약자로 입실 처리'를 누르면 한 번에 옮겨져요.",
+        "호실 탭의 '정렬 순서'에서 방번호순·납부일순·만기일순·공실 먼저·월세 높은순으로 방 순서를 바꿀 수 있어요. 고른 순서는 다음에 열어도 그대로 유지돼요."
       ]
     },
     {
@@ -2791,6 +2898,7 @@ body {
   });
 
   seedSampleIfNeeded();
+  syncSortChips();
   render();
 })();
 </script>
