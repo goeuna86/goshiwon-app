@@ -1122,6 +1122,11 @@ body {
       <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>
       <span>엑셀(CSV)로 저장</span>
     </button>
+    <button class="btn btn-fill btn-block" id="importCsvBtn" type="button" style="margin-bottom:10px">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>
+      <span>엑셀(CSV) 불러오기</span>
+    </button>
+    <input id="importCsvInput" type="file" accept=".csv,text/csv" style="display:none">
     <button class="btn btn-fill btn-block" id="newMonthResetBtn" type="button" style="margin-bottom:10px">새 달 시작 (월세 전부 미납으로)</button>
     <button class="btn btn-red btn-block" id="clearAllBtn" type="button" style="margin-bottom:12px">모든 방 비우고 새로 시작</button>
     <button class="btn btn-key btn-block" onclick="document.getElementById('closeSetSheet').click()" type="button">닫기</button>
@@ -1295,6 +1300,249 @@ body {
   function csvCell(v) {
     const s = String(v == null ? "" : v);
     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  /* ===== 엑셀(CSV) 불러오기 ===== */
+  const CSV_IMPORT_HEADERS = ["호실", "입실자", "연락처", "비상연락처", "방종류", "정가", "할인", "실월세", "보증금", "입금여부", "결제수단", "현금영수증 여부", "현금영수증 번호", "만기일", "메모", "다음 예약자", "다음 예약 연락처", "다음 입실 예정일", "다음 퇴실 예정일", "다음 예약금", "다음 예약 메모"];
+  const CSV_NEXT_HEADERS = ["다음 예약자", "다음 예약 연락처", "다음 입실 예정일", "다음 퇴실 예정일", "다음 예약금", "다음 예약 메모"];
+
+  function csvHeaderKey(s) {
+    return String(s == null ? "" : s).replace(/^\uFEFF/, "").trim().replace(/\s+/g, "");
+  }
+
+  function csvHeaderLookup() {
+    const map = {};
+    CSV_IMPORT_HEADERS.forEach(h => { map[csvHeaderKey(h)] = h; });
+    return map;
+  }
+
+  /* UTF-8(CSV UTF-8)으로 먼저 읽고, 깨졌거나 '호실' 헤더가 없으면 EUC-KR(CP949)로 다시 읽는다. */
+  function decodeCsvBuffer(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let utf = "";
+    try { utf = new TextDecoder("utf-8").decode(bytes); } catch (e) { utf = ""; }
+    if (utf.indexOf("\uFFFD") < 0 && utf.indexOf("호실") >= 0) return utf.replace(/^\uFEFF/, "");
+    try {
+      const euc = new TextDecoder("euc-kr").decode(bytes);
+      if (euc.indexOf("\uFFFD") < 0 && euc.indexOf("호실") >= 0) return euc.replace(/^\uFEFF/, "");
+    } catch (e) {}
+    return utf.replace(/^\uFEFF/, "");
+  }
+
+  /* RFC-4180 CSV 파서: 따옴표 안의 쉼표 · 줄바꿈 · "" 이스케이프를 처리한다. */
+  function parseCsvText(text) {
+    const s = String(text == null ? "" : text).replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [], cell = "", inQuotes = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s.charAt(i);
+      if (inQuotes) {
+        if (ch === '"') {
+          if (s.charAt(i + 1) === '"') { cell += '"'; i++; }
+          else inQuotes = false;
+        } else cell += ch;
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        row.push(cell); cell = "";
+      } else if (ch === "\r" || ch === "\n") {
+        if (ch === "\r" && s.charAt(i + 1) === "\n") i++;
+        row.push(cell); cell = "";
+        rows.push(row); row = [];
+      } else {
+        cell += ch;
+      }
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(c => String(c).trim() !== ""));
+  }
+
+  /* 700,000 / 700000원 같은 금액을 정수로 바꾼다. */
+  function parseCsvMoney(v) {
+    let s = String(v == null ? "" : v).replace(/[\s,원₩]/g, "");
+    if (!s) return 0;
+    const neg = s.charAt(0) === "-";
+    s = s.replace(/[^\d.]/g, "");
+    if (!s) return 0;
+    let n = Number(s);
+    if (!isFinite(n)) return 0;
+    n = Math.round(neg ? -n : n);
+    return n;
+  }
+
+  /* 2026-12-20 · 2026.12.20 · 2026/12/20 · 2026. 12. 20. 등을 YYYY-MM-DD로 바꾼다. */
+  function parseCsvDate(v) {
+    let s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    s = s.replace(/\s+\d{1,2}:\d{2}(:\d{2})?$/, "").trim();
+    s = s.replace(/년|월/g, ".").replace(/일/g, "");
+    let m = s.match(/^(\d{4})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\.?$/);
+    if (!m) m = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (!m) return "";
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+    return y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  }
+
+  /* CSV를 호실 목록으로 바꾼다(파일에 저장은 아직 하지 않음). 헤더 이름 기준으로 열을 찾는다. */
+  function buildRoomsFromCsv(text) {
+    const rows = parseCsvText(text);
+    if (!rows.length) return { error: "empty" };
+    const lookup = csvHeaderLookup();
+    let hi = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i].some(c => csvHeaderKey(c) === "호실")) { hi = i; break; }
+    }
+    if (hi < 0) return { error: "noHeader" };
+    const col = {};
+    rows[hi].forEach((h, idx) => {
+      const name = lookup[csvHeaderKey(h)];
+      if (name && col[name] == null) col[name] = idx;
+    });
+    if (col["호실"] == null) return { error: "noHeader" };
+
+    const prevList = getRoomList();
+    const nos = [];
+    const rooms = [];
+    const indexOfNo = {};
+    for (let i = hi + 1; i < rows.length; i++) {
+      const row = rows[i];
+      const has = (name) => col[name] != null;
+      const raw = (name) => has(name) ? String(row[col[name]] == null ? "" : row[col[name]]) : null;
+      const trimmed = (name) => { const v = raw(name); return v == null ? null : v.trim(); };
+
+      const no = String(trimmed("호실") || "").replace(/\s+/g, "").replace(/호$/, "");
+      if (!no) continue;
+
+      const prev = prevList.indexOf(no) >= 0 ? getRoom(no) : null;
+      const prevName = prev && typeof prev.name === "string" ? prev.name.trim() : "";
+
+      let name = prevName;
+      if (has("입실자")) name = trimmed("입실자") || "";
+      const statusRaw = has("입금여부") ? (trimmed("입금여부") || "") : null;
+
+      const prevBase = prev ? (Number(prev.baseRent ?? prev.rent) || 0) : 450000;
+      const prevDisc = prev ? (Number(prev.discount) || 0) : 0;
+      const baseRaw = has("정가") ? (trimmed("정가") || "") : null;
+      const realRaw = has("실월세") ? (trimmed("실월세") || "") : null;
+      const discRaw = has("할인") ? (trimmed("할인") || "") : null;
+      let baseRent;
+      if (baseRaw) baseRent = parseCsvMoney(baseRaw);
+      else if (realRaw) baseRent = parseCsvMoney(realRaw);
+      else baseRent = prevBase;
+      const discount = discRaw != null ? parseCsvMoney(discRaw) : prevDisc;
+
+      const r = prev ? Object.assign({}, prev) : emptyRoom(baseRent);
+      r.baseRent = baseRent;
+      r.discount = discount;
+      if (has("보증금")) r.deposit = parseCsvMoney(trimmed("보증금"));
+      if (has("방종류")) {
+        const t = trimmed("방종류") || "";
+        r.roomType = ROOM_TYPES.indexOf(t) >= 0 ? t : "";
+      }
+      if (has("연락처")) {
+        const p = trimmed("연락처") || "";
+        r.phone = formatPhoneInput(p) || p;
+      }
+      if (has("비상연락처")) {
+        const p = trimmed("비상연락처") || "";
+        r.emergencyPhone = formatPhoneInput(p) || p;
+      }
+      if (has("만기일")) r.end = parseCsvDate(trimmed("만기일") || "");
+      if (has("메모")) r.memo = trimmed("메모") || "";
+
+      const vacantByStatus = statusRaw === "빈방";
+      const occ = !vacantByStatus && Boolean(name);
+      if (occ) {
+        if (prevName !== name) {
+          /* 새 입실자로 바뀌면 이전 입주자의 퇴실·차감 흔적을 남기지 않는다. */
+          r.depStatus = "held";
+          r.depDeduct = 0;
+          r.start = "";
+          r.clean = "clean";
+        }
+        r.name = name;
+        if (has("결제수단")) {
+          const pm = trimmed("결제수단") || "";
+          r.payMethod = PAY_METHODS.indexOf(pm) >= 0 ? pm : "계좌이체";
+        }
+        if (has("현금영수증 여부")) {
+          const cr = (trimmed("현금영수증 여부") || "").toLowerCase();
+          r.cashReceipt = ["발행", "o", "y", "1"].indexOf(cr) >= 0 ? "issued" : "none";
+        }
+        if (has("현금영수증 번호")) {
+          const rp = trimmed("현금영수증 번호") || "";
+          r.receiptPhone = rp ? (formatPhoneInput(rp) || rp) : "";
+        }
+        if (has("입금여부")) {
+          const pay = statusRaw.toLowerCase();
+          r.paidMonth = ["완납", "입금", "완료", "o"].indexOf(pay) >= 0 ? ymStr : "";
+        } else if (prevName === "") {
+          r.paidMonth = "";
+        }
+      } else {
+        r.name = "";
+        r.phone = "";
+        r.emergencyPhone = "";
+        r.paidMonth = "";
+        r.cashReceipt = "none";
+        r.receiptPhone = "";
+        r.depStatus = "held";
+        r.depDeduct = 0;
+        r.start = "";
+        if (!r.clean) r.clean = "clean";
+      }
+
+      if (CSV_NEXT_HEADERS.some(has)) {
+        const nName = trimmed("다음 예약자") || "";
+        const nPhoneRaw = trimmed("다음 예약 연락처") || "";
+        const nStart = parseCsvDate(trimmed("다음 입실 예정일") || "");
+        const nEnd = parseCsvDate(trimmed("다음 퇴실 예정일") || "");
+        const nDep = has("다음 예약금") ? parseCsvMoney(trimmed("다음 예약금")) : 0;
+        const nMemo = trimmed("다음 예약 메모") || "";
+        if (nName || nPhoneRaw || nStart || nEnd || nDep > 0 || nMemo) {
+          r.nextRes = {
+            name: nName,
+            phone: nPhoneRaw ? (formatPhoneInput(nPhoneRaw) || nPhoneRaw) : "",
+            start: nStart,
+            end: nEnd,
+            deposit: nDep,
+            memo: nMemo
+          };
+        } else {
+          delete r.nextRes;
+        }
+      }
+
+      if (indexOfNo[no] != null) {
+        rooms[indexOfNo[no]] = r;
+      } else {
+        indexOfNo[no] = rooms.length;
+        nos.push(no);
+        rooms.push(r);
+      }
+    }
+    if (!nos.length) return { error: "noRooms" };
+    return { nos, rooms };
+  }
+
+  /* 호실 목록·호실 데이터만 바꿔 저장한다. 지출·계좌 설정·안내 문구는 건드리지 않는다. */
+  function applyCsvRooms(parsed) {
+    const oldList = getRoomList();
+    parsed.nos.forEach((no, i) => writeJSON(K_ROOM_PREFIX + no, parsed.rooms[i]));
+    oldList.forEach(no => {
+      if (parsed.nos.indexOf(no) < 0) localStorage.removeItem(K_ROOM_PREFIX + no);
+    });
+    writeJSON(K_ROOMS, parsed.nos.slice());
+    const meta = getMeta();
+    if (meta.isSample) { meta.isSample = false; writeJSON(K_META, meta); }
+    localStorage.setItem(K_INIT, "1");
+    populateDeleteRoomSelect();
+    document.getElementById("setSheet").classList.remove("open");
+    render();
+    showToast("엑셀(CSV)에서 " + parsed.nos.length + "개 호실을 불러왔어요");
   }
 
   /* 전화번호 자동 하이픈: 숫자만 넣어도 한국 전화번호 형식으로 바꾼다. */
@@ -3020,6 +3268,40 @@ body {
     showToast("엑셀(CSV) 파일을 저장했어요");
   });
 
+  document.getElementById("importCsvBtn").addEventListener("click", () => {
+    document.getElementById("importCsvInput").click();
+  });
+
+  document.getElementById("importCsvInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let parsed;
+      try {
+        parsed = buildRoomsFromCsv(decodeCsvBuffer(reader.result));
+      } catch (err) {
+        showToast("CSV 파일을 읽지 못했어요");
+        return;
+      }
+      if (parsed.error === "empty") { showToast("CSV 파일이 비어 있어요"); return; }
+      if (parsed.error === "noHeader") { showToast("'호실' 열이 있는 엑셀(CSV) 파일만 불러올 수 있어요"); return; }
+      if (parsed.error === "noRooms") { showToast("불러올 호실이 없어요"); return; }
+      const total = parsed.nos.length;
+      const occ = parsed.rooms.filter(isOccupied).length;
+      const vacant = total - occ;
+      askConfirm(
+        "엑셀(CSV) 불러오기",
+        "총 " + total + "개 호실 (입실 " + occ + "실 · 빈방 " + vacant + "실)을 불러옵니다. 현재 호실 현황이 이 CSV 내용으로 바뀝니다. 파일에 없는 기존 호실은 목록에서 삭제돼요. (지출·계좌 설정·안내 문구는 그대로 남아요.)",
+        "불러오기",
+        () => applyCsvRooms(parsed)
+      );
+    };
+    reader.onerror = () => showToast("CSV 파일을 읽지 못했어요");
+    reader.readAsArrayBuffer(file);
+  });
+
   document.getElementById("importJsonInput").addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -3561,7 +3843,8 @@ body {
         "'지출' 탭의 '추가'로 건물 월세, 전기·수도 같은 나간 돈을 적으면 남은 돈이 자동으로 계산돼요.",
         "같은 '지출' 탭에서 이번 달을 지난달과 비교할 수 있어요. '이번 달 장부 저장'을 누르면 월별 장부에 남고, '설정 → 새 달 시작'을 누르면 이번 달 장부가 자동 저장되고 월세가 모두 미납으로 바뀌어요.",
         "'시설 수리 · 점검 메모'에 고칠 곳을 적고, 누르면 완료로 바뀌어요.",
-        "'설정'에서 '파일로 저장'으로 백업하고, '불러오기'로 되돌리며, '엑셀(CSV)로 저장'으로 현황표를 만들 수 있어요."
+        "'설정'에서 '파일로 저장'으로 백업하고, '불러오기'로 되돌리며, '엑셀(CSV)로 저장'으로 현황표를 만들 수 있어요.",
+        "'엑셀(CSV)로 저장'한 양식을 수정해 '엑셀(CSV) 불러오기'로 바로 불러올 수도 있어요. 엑셀에서 'CSV(쉼표로 분리)'로 저장한 한글 파일도 그대로 읽어요."
       ]
     }
   ];
