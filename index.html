@@ -162,6 +162,46 @@ body {
 }
 .hero-stat-k { font-size: 12px; color: rgb(255 255 255 / .76); }
 .hero-stat-v { font-size: 17px; font-weight: 800; margin-top: 2px; }
+.hero-deposit {
+  appearance: none; border: none; width: 100%; text-align: left;
+  background: rgb(255 255 255 / .12); color: #FFFFFF;
+  border-radius: 12px; padding: 12px 14px; margin-top: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font: inherit; cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.hero-deposit:active { transform: scale(.98); }
+.hero-deposit-main { min-width: 0; }
+.hero-deposit-k {
+  font-size: 13px; font-weight: 700; color: rgb(255 255 255 / .82);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.hero-deposit-note {
+  font-size: 11px; font-weight: 700; color: rgb(255 255 255 / .66);
+  background: rgb(255 255 255 / .14); border-radius: 999px; padding: 1px 7px;
+  white-space: nowrap;
+}
+.hero-deposit-v { font-size: 18px; font-weight: 800; margin-top: 3px; white-space: nowrap; }
+.hero-deposit-side {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  flex-shrink: 0; text-align: right;
+}
+.hero-deposit-badge {
+  background: var(--amber-bg); color: var(--amber);
+  border-radius: 999px; padding: 2px 8px;
+  font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+.hero-deposit-go { font-size: 13px; font-weight: 800; color: rgb(255 255 255 / .78); white-space: nowrap; }
+
+.dep-hero-card {
+  background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 14px;
+}
+.dep-big { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin: 2px 0 14px; overflow-wrap: anywhere; }
+.dep-sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dep-sum-stat { background: var(--fill); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.dep-sum-k { font-size: 12px; font-weight: 700; color: var(--quiet); }
+.dep-sum-v { font-size: 17px; font-weight: 800; margin-top: 2px; overflow-wrap: anywhere; }
+.dep-sum-sub { font-size: 12px; font-weight: 600; color: var(--quiet); margin-top: 1px; overflow-wrap: anywhere; }
 
 .sec-head {
   display: flex;
@@ -381,10 +421,10 @@ body {
   position: fixed;
   left: 0; right: 0; bottom: 0;
   background: var(--card);
-  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
   z-index: 20;
   box-shadow: 0 -4px 20px rgb(0 0 0 / .06);
 }
@@ -393,7 +433,9 @@ body {
   border: none;
   background: transparent;
   color: var(--quiet);
+  min-width: 0;
   min-height: 52px;
+  padding: 0 1px;
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -404,6 +446,11 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+.tab-btn span { white-space: nowrap; line-height: 1.2; }
+@media (max-width: 349px) {
+  .tab-btn { font-size: 11px; }
+  #depositFilters .chip { padding: 0 10px; font-size: 13px; }
 }
 .tab-btn.active { color: var(--text); background: var(--fill); }
 
@@ -622,6 +669,16 @@ body {
           <div class="hero-stat-v" id="heroNet">0원</div>
         </div>
       </div>
+      <button class="hero-deposit" id="todayDepositCard" type="button" aria-label="보관 보증금 보기">
+        <div class="hero-deposit-main">
+          <div class="hero-deposit-k"><span>보관 보증금</span><span class="hero-deposit-note">월세와 따로</span></div>
+          <div class="hero-deposit-v" id="todayDepositTotal">0원</div>
+        </div>
+        <div class="hero-deposit-side">
+          <span class="hero-deposit-badge hidden" id="todayDepositUnpaid">미수령 0건</span>
+          <span class="hero-deposit-go">보기 ›</span>
+        </div>
+      </button>
     </div>
 
     <button class="care-banner hidden" id="todayCareBanner" type="button">
@@ -679,18 +736,47 @@ body {
     <div class="room-grid" id="roomGrid"></div>
   </section>
 
-  <!-- TAB 3: 월세 · 보증금 -->
+  <!-- TAB 3: 월세 -->
   <section id="view-rent" class="hidden">
     <div class="chips" id="rentFilters">
       <button class="chip active" data-rfilter="unpaid" type="button">안 들어온 방</button>
       <button class="chip" data-rfilter="paid" type="button">입금 완료</button>
-      <button class="chip" data-rfilter="deposit" type="button">보증금 정산</button>
       <button class="chip" data-rfilter="all" type="button">전체 입실자</button>
     </div>
     <div id="rentList"></div>
   </section>
 
-  <!-- TAB 4: 지출 -->
+  <!-- TAB 4: 보증금 -->
+  <section id="view-deposit" class="hidden">
+    <div class="dep-hero-card">
+      <div class="sec-head" style="margin-bottom:4px">
+        <div class="sec-title">보관 중인 보증금</div>
+        <span class="tag tag-gray">월세와 따로</span>
+      </div>
+      <div class="dep-big" id="depHeldTotal">0원</div>
+      <div class="dep-sum-grid">
+        <div class="dep-sum-stat">
+          <div class="dep-sum-k">예상 반환액</div>
+          <div class="dep-sum-v" id="depExpectedReturn">0원</div>
+          <div class="dep-sum-sub">차감 반영</div>
+        </div>
+        <div class="dep-sum-stat">
+          <div class="dep-sum-k">미수령</div>
+          <div class="dep-sum-v" id="depUnpaidCount">0건</div>
+          <div class="dep-sum-sub" id="depUnpaidAmount">0원</div>
+        </div>
+      </div>
+    </div>
+    <div class="chips" id="depositFilters">
+      <button class="chip active" data-dfilter="all" type="button">전체</button>
+      <button class="chip" data-dfilter="held" type="button">보관 중</button>
+      <button class="chip" data-dfilter="unpaid" type="button">미수령</button>
+      <button class="chip" data-dfilter="returned" type="button">반환 내역</button>
+    </div>
+    <div id="depositList"></div>
+  </section>
+
+  <!-- TAB 5: 지출 -->
   <section id="view-expense" class="hidden">
     <div class="card">
       <div class="sec-head"><div class="sec-title">이번 달 간단 계산</div></div>
@@ -756,6 +842,10 @@ body {
   <button class="tab-btn" data-tab="rent" type="button">
     <svg class="glyph" aria-hidden="true"><use href="#glyph-wallet"></use></svg>
     <span>월세</span>
+  </button>
+  <button class="tab-btn" data-tab="deposit" type="button">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-wallet"></use></svg>
+    <span>보증금</span>
   </button>
   <button class="tab-btn" data-tab="expense" type="button">
     <svg class="glyph" aria-hidden="true"><use href="#glyph-receipt"></use></svg>
@@ -1184,6 +1274,12 @@ body {
 
   function returnDeposit(r) {
     return Math.max(0, (Number(r.deposit) || 0) - (Number(r.depDeduct) || 0));
+  }
+
+  /* 보증금 상태: held(보관 중) · unpaid(미수령) · returned(반환 완료). 값이 없으면 보관 중으로 봅니다. */
+  function depStatusOf(r) {
+    const st = r && r.depStatus;
+    return (st === "unpaid" || st === "returned") ? st : "held";
   }
 
   function payMethodOf(r) {
@@ -1620,6 +1716,7 @@ body {
   let roomQuery = "";
   let roomSort = readRoomSort();
   let rentFilter = "unpaid";
+  let depositFilter = "all";
   let editingRoomNo = null;
   let confirmAction = null;
   let msgCtx = null;
@@ -1860,6 +1957,24 @@ body {
     document.getElementById("heroOcc").textContent = occupied.length + " / " + vacantCount;
     document.getElementById("heroNet").textContent = won(net) + "원";
 
+    // 보증금은 월세와 따로 계산한다 (보관 중인 입실자 보증금만 합산)
+    const depHeldRooms = occupied.filter(r => depStatusOf(r) === "held");
+    const depUnpaidRooms = occupied.filter(r => depStatusOf(r) === "unpaid");
+    const depReturnedRooms = occupied.filter(r => depStatusOf(r) === "returned");
+    const depHeldTotal = depHeldRooms.reduce((s, r) => s + (Number(r.deposit) || 0), 0);
+    const depExpectedReturn = depHeldRooms.reduce((s, r) => s + returnDeposit(r), 0);
+    const depUnpaidTotal = depUnpaidRooms.reduce((s, r) => s + (Number(r.deposit) || 0), 0);
+
+    document.getElementById("todayDepositTotal").textContent = won(depHeldTotal) + "원";
+    const todayDepUnpaid = document.getElementById("todayDepositUnpaid");
+    todayDepUnpaid.textContent = "미수령 " + depUnpaidRooms.length + "건";
+    todayDepUnpaid.classList.toggle("hidden", depUnpaidRooms.length === 0);
+
+    document.getElementById("depHeldTotal").textContent = won(depHeldTotal) + "원";
+    document.getElementById("depExpectedReturn").textContent = won(depExpectedReturn) + "원";
+    document.getElementById("depUnpaidCount").textContent = depUnpaidRooms.length + "건";
+    document.getElementById("depUnpaidAmount").textContent = won(depUnpaidTotal) + "원";
+
     // Today unpaid
     document.getElementById("todayUnpaidCount").textContent = unpaidRooms.length + "곳";
     const uList = document.getElementById("todayUnpaidList");
@@ -2041,64 +2156,84 @@ body {
       });
     }
 
-    // Rent / Deposit Tab
-    const rList = document.getElementById("rentList");
-    rList.textContent = "";
-    if (rentFilter === "deposit") {
-      // Show active deposits + returned history
+    // Deposit Tab (보증금은 월세와 따로)
+    const dList = document.getElementById("depositList");
+    dList.textContent = "";
+    let depTargets;
+    if (depositFilter === "held") depTargets = depHeldRooms;
+    else if (depositFilter === "unpaid") depTargets = depUnpaidRooms;
+    else if (depositFilter === "returned") depTargets = depReturnedRooms;
+    else depTargets = occupied;
+
+    if (depositFilter !== "returned" || depTargets.length) {
       const depCard = document.createElement("div");
       depCard.className = "card";
       const h = document.createElement("div");
       h.className = "sec-head";
       const ht = document.createElement("div");
       ht.className = "sec-title";
-      ht.textContent = "보관 중인 보증금";
+      ht.textContent = depositFilter === "held" ? "보관 중인 보증금"
+        : depositFilter === "unpaid" ? "미수령 보증금"
+        : depositFilter === "returned" ? "반환 완료로 표시한 방"
+        : "입실자 보증금";
       const hc = document.createElement("div");
       hc.className = "sec-count";
-      const heldTotal = occupied.filter(r => r.depStatus !== "returned" && r.depStatus !== "unpaid")
-        .reduce((s, r) => s + (Number(r.deposit) || 0), 0);
-      hc.textContent = "총 " + won(heldTotal) + "원";
+      hc.textContent = depTargets.length + "곳";
       h.appendChild(ht);
       h.appendChild(hc);
       depCard.appendChild(h);
 
-      occupied.forEach(r => {
-        const row = document.createElement("div");
-        row.className = "row";
-        row.addEventListener("click", () => openRoomModal(r.no));
-        const main = document.createElement("div");
-        main.className = "row-main";
-        const t = document.createElement("div");
-        t.className = "row-title";
-        t.textContent = r.no + "호 · " + r.name;
-        const badge = document.createElement("span");
-        const st = r.depStatus || "held";
-        badge.className = "tag " + (st === "returned" ? "tag-green" : (st === "unpaid" ? "tag-red" : "tag-gray"));
-        badge.textContent = st === "returned" ? "반환 완료" : (st === "unpaid" ? "미수령" : "보관 중");
-        t.appendChild(badge);
-        const sub = document.createElement("div");
-        sub.className = "row-sub";
-        sub.textContent = "보증금 " + won(r.deposit) + "원" +
-          ((Number(r.depDeduct) || 0) > 0 ? " · 차감 " + won(r.depDeduct) + "원 → 반환 " + won(returnDeposit(r)) + "원" : "");
-        main.appendChild(t);
-        main.appendChild(sub);
-        row.appendChild(main);
-        depCard.appendChild(row);
-      });
-      rList.appendChild(depCard);
+      if (!depTargets.length) {
+        const em = document.createElement("div");
+        em.className = "empty";
+        em.textContent = depositFilter === "unpaid" ? "미수령 보증금이 없어요." : "해당하는 보증금이 없어요.";
+        depCard.appendChild(em);
+      } else {
+        depTargets.forEach(r => {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.dataset.depRoom = r.no;
+          row.addEventListener("click", () => openRoomModal(r.no));
+          const main = document.createElement("div");
+          main.className = "row-main";
+          const t = document.createElement("div");
+          t.className = "row-title";
+          t.textContent = r.no + "호 · " + r.name;
+          const badge = document.createElement("span");
+          const st = depStatusOf(r);
+          badge.className = "tag " + (st === "returned" ? "tag-green" : (st === "unpaid" ? "tag-red" : "tag-gray"));
+          badge.textContent = st === "returned" ? "반환 완료" : (st === "unpaid" ? "미수령" : "보관 중");
+          t.appendChild(badge);
+          const sub = document.createElement("div");
+          sub.className = "row-sub";
+          sub.textContent = "보증금 " + won(r.deposit) + "원" +
+            ((Number(r.depDeduct) || 0) > 0 ? " · 차감 " + won(r.depDeduct) + "원 → 반환 " + won(returnDeposit(r)) + "원" : "");
+          main.appendChild(t);
+          main.appendChild(sub);
+          row.appendChild(main);
+          depCard.appendChild(row);
+        });
+      }
+      dList.appendChild(depCard);
+    }
 
-      const logs = getDepLogs();
-      if (logs.length) {
+    const depLogs = getDepLogs();
+    if (depositFilter === "all" || depositFilter === "returned") {
+      if (depLogs.length) {
         const logCard = document.createElement("div");
         logCard.className = "card";
         const lh = document.createElement("div");
         lh.className = "sec-head";
         const lt = document.createElement("div");
         lt.className = "sec-title";
-        lt.textContent = "최근 보증금 반환 내역";
+        lt.textContent = depositFilter === "returned" ? "보증금 반환 내역" : "최근 보증금 반환 내역";
+        const lc = document.createElement("div");
+        lc.className = "sec-count";
+        lc.textContent = depLogs.length + "건";
         lh.appendChild(lt);
+        lh.appendChild(lc);
         logCard.appendChild(lh);
-        logs.slice().reverse().forEach(l => {
+        depLogs.slice().reverse().forEach(l => {
           const row = document.createElement("div");
           row.className = "row";
           row.style.cursor = "default";
@@ -2119,9 +2254,19 @@ body {
           row.appendChild(main);
           logCard.appendChild(row);
         });
-        rList.appendChild(logCard);
+        dList.appendChild(logCard);
+      } else if (depositFilter === "returned" && !depTargets.length) {
+        const em = document.createElement("div");
+        em.className = "empty";
+        em.textContent = "반환 내역이 없어요.";
+        dList.appendChild(em);
       }
-    } else {
+    }
+
+    // Rent Tab (순수 월세만)
+    const rList = document.getElementById("rentList");
+    rList.textContent = "";
+    {
       const rentTargets = occupied.filter(r => {
         if (rentFilter === "unpaid") return !isPaid(r);
         if (rentFilter === "paid") return isPaid(r);
@@ -2315,7 +2460,7 @@ body {
 
     renderHistory();
 
-    ["today", "rooms", "rent", "expense"].forEach(t => {
+    ["today", "rooms", "rent", "deposit", "expense"].forEach(t => {
       document.getElementById("view-" + t).classList.toggle("hidden", currentTab !== t);
     });
     document.querySelectorAll(".tab-btn").forEach(b => {
@@ -2573,13 +2718,17 @@ body {
     showToast(no + "호 다음 예약을 비웠어요");
   });
 
+  function switchTab(tab) {
+    currentTab = tab;
+    sessionStorage.setItem("gw:tab", currentTab);
+    render();
+  }
+
   document.querySelectorAll(".tab-btn").forEach(b => {
-    b.addEventListener("click", () => {
-      currentTab = b.dataset.tab;
-      sessionStorage.setItem("gw:tab", currentTab);
-      render();
-    });
+    b.addEventListener("click", () => switchTab(b.dataset.tab));
   });
+
+  document.getElementById("todayDepositCard").addEventListener("click", () => switchTab("deposit"));
 
   document.getElementById("roomSearch").addEventListener("input", (e) => {
     roomQuery = e.target.value;
@@ -2616,6 +2765,14 @@ body {
     if (!btn) return;
     rentFilter = btn.dataset.rfilter;
     document.querySelectorAll("#rentFilters .chip").forEach(c => c.classList.toggle("active", c === btn));
+    render();
+  });
+
+  document.getElementById("depositFilters").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    depositFilter = btn.dataset.dfilter;
+    document.querySelectorAll("#depositFilters .chip").forEach(c => c.classList.toggle("active", c === btn));
     render();
   });
 
@@ -3369,7 +3526,8 @@ body {
         "처음 열면 예시 입실자와 지출이 채워져 있어요. 내 고시원으로 쓰려면 맨 위 노란 띠의 '비우고 시작'을 누르세요.",
         "호실 번호는 '설정 → 호실 새로 만들기'에서 시작 번호와 끝 번호를 넣고 '호실 추가하기'를 누르면 한 번에 만들어져요. (예: 201 ~ 215)",
         "필요 없는 호실은 '설정 → 호실 삭제하기'에서 호실을 고르고 '호실 삭제하기'를 누르면 돼요.",
-        "'오늘' 탭 맨 위에는 3일 안에 입실 예정인 다음 예약자도 알려줘요."
+        "'오늘' 탭 맨 위에는 3일 안에 입실 예정인 다음 예약자도 알려줘요.",
+        "'오늘' 탭의 '보관 보증금'을 누르면 '보증금' 탭으로 바로 가요. 맨 아래 탭은 오늘·호실·월세·보증금·지출 다섯 개예요."
       ]
     },
     {
@@ -3387,12 +3545,13 @@ body {
     },
     {
       no: "3",
-      title: "월세 입금 · 안내문자 · 보증금 (월세 탭)",
+      title: "월세 입금 · 안내문자 (월세 탭) · 보증금",
       lines: [
         "'월세' 탭에서 안 들어온 방을 보고 수납 수단(계좌이체·현금·현금영수증·카드)을 고른 뒤 '입금 확인'을 누르면 완납으로 바뀌어요. 잘못 눌렀으면 '미납으로 되돌리기'를 누르세요.",
         "'💬 안내 보내기'를 누르면 월세·만기·입실·퇴실 안내 문구가 자동으로 만들어지고, '문자 보내기'로 문자 앱을 열거나 '카톡·공유하기'·'문구 복사'로 보낼 수 있어요. '⚙️ 계좌 설정'에 입금 계좌를 저장해 두면 문구에 자동으로 들어가요.",
         "안내 문구를 내 마음대로 고친 뒤 '💾 이 문구 기본으로 저장'을 누르면 다음부터는 그 문구로 나와요. 이름·호실·금액·날짜·계좌는 다른 방에서 열 때 그 방 정보로 자동으로 바뀌고, '{이름} {호실} {금액} {날짜} {계좌}'라고 직접 써 넣어도 돼요. '↺ 원래 문구로'를 누르면 처음 문구로 돌아가요.",
-        "'보증금 정산'에서는 보관 중인 보증금과 돌려준 내역을 볼 수 있어요. 퇴실 시 차감액은 방 관리 창의 '퇴실 시 차감'에 적어요."
+        "'보증금' 탭에서는 보관 중인 보증금·예상 반환액·미수령을 한눈에 보고, '전체·보관 중·미수령·반환 내역' 칩으로 걸러 볼 수 있어요. 방을 누르면 보증금 수정과 '퇴실·보증금 정산'이 바로 돼요.",
+        "월세와 보증금은 따로 계산돼요. '오늘' 탭의 받은 월세·안 들어온 돈·남은 돈에는 월세만 들어가고, 보관 중인 보증금은 '보관 보증금'으로 따로 보여서 누르면 '보증금' 탭으로 가요."
       ]
     },
     {
