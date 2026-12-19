@@ -315,6 +315,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  text-decoration: none;
   transition: transform 120ms ease-out;
 }
 .btn:active { transform: scale(.97); }
@@ -1069,11 +1070,11 @@ body {
       <button class="btn btn-fill btn-sm" id="openMsgSetFromMsgBtn" type="button">⚙️ 계좌 설정</button>
     </div>
     <div class="msg-send-grid">
-      <button class="btn btn-green" id="msgSendSmsBtn" type="button">문자 보내기</button>
+      <a class="btn btn-green" id="msgSmsLink" href="#" role="button">문자 보내기</a>
       <button class="btn btn-key" id="msgShareBtn" type="button">카톡·공유하기</button>
     </div>
     <button class="btn btn-fill btn-block" id="msgCopyBtn" type="button" style="margin-top:8px;min-height:50px">문구 복사</button>
-    <p class="msg-note">문구는 위 칸에서 바로 고칠 수 있어요. 카톡은 '카톡·공유하기'에서 카카오톡을 고르거나, 복사한 문구를 카톡방에 붙여넣으면 돼요.</p>
+    <p class="msg-note">문구는 위 칸에서 바로 고칠 수 있어요. 카톡은 '카톡·공유하기'에서 카카오톡을 고르거나, 복사한 문구를 카톡방에 붙여넣으면 돼요. 복사가 안 되면 문구를 길게 눌러 복사해 주세요.</p>
   </div>
 </div>
 
@@ -3013,6 +3014,15 @@ body {
       document.getElementById("msgText").value = buildMsgText(msgCtx.tpl, room, msgCtx.recipient);
       autosizeMsgText();
     }
+    refreshSmsLink();
+  }
+
+  function refreshSmsLink() {
+    const link = document.getElementById("msgSmsLink");
+    if (!link || !msgCtx) return;
+    const text = document.getElementById("msgText").value.trim();
+    const phone = msgRecipientOf(msgCtx.room, msgCtx.recipient).phone;
+    link.setAttribute("href", (text && phone) ? smsHref(phone, text) : "#");
   }
 
   function autosizeMsgText() {
@@ -3125,18 +3135,24 @@ body {
     });
   });
 
-  document.getElementById("msgSendSmsBtn").addEventListener("click", () => {
+  /* 문자 보내기는 파일에 적어 둔 <a> 링크를 그대로 누르게 해서 일반 브라우저·미니앱 모두에서 문자 앱이 열리게 한다. */
+  const msgSmsLink = document.getElementById("msgSmsLink");
+  msgSmsLink.addEventListener("click", (e) => {
     const text = msgTextValue().trim();
-    if (!text) { showToast("보낼 문구가 비어 있어요"); return; }
+    if (!text) { e.preventDefault(); showToast("보낼 문구가 비어 있어요"); return; }
     const phone = msgPhoneValue();
-    if (!phone) { showToast("전화번호가 없어요. 방 관리에서 연락처를 먼저 적어 주세요"); return; }
-    const a = document.createElement("a");
-    a.href = smsHref(phone, text);
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => a.remove(), 500);
+    if (!phone) { e.preventDefault(); showToast("전화번호가 없어요. 방 관리에서 연락처를 먼저 적어 주세요"); return; }
+    msgSmsLink.setAttribute("href", smsHref(phone, text));
   });
+
+  function selectMsgText() {
+    try {
+      const el = document.getElementById("msgText");
+      el.focus();
+      el.select();
+      el.setSelectionRange(0, el.value.length);
+    } catch (err) {}
+  }
 
   document.getElementById("msgShareBtn").addEventListener("click", async () => {
     const text = msgTextValue();
@@ -3151,6 +3167,7 @@ body {
       }
     }
     const ok = await copyText(text);
+    if (!ok) selectMsgText();
     showToast(ok ? MSG_COPY_DONE : "복사에 실패했어요. 문구를 길게 눌러 복사해 주세요");
   });
 
@@ -3158,13 +3175,17 @@ body {
     const text = msgTextValue();
     if (!text.trim()) { showToast("복사할 문구가 없어요"); return; }
     const ok = await copyText(text);
+    if (!ok) selectMsgText();
     showToast(ok ? MSG_COPY_DONE : "복사에 실패했어요. 문구를 길게 눌러 복사해 주세요");
   });
 
   document.getElementById("closeMsgSheet").addEventListener("click", () => {
     document.getElementById("msgSheet").classList.remove("open");
   });
-  document.getElementById("msgText").addEventListener("input", autosizeMsgText);
+  document.getElementById("msgText").addEventListener("input", () => {
+    autosizeMsgText();
+    refreshSmsLink();
+  });
 
   function openMsgSetSheet() {
     const ms = getMsgSettings();
