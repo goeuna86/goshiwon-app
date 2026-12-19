@@ -341,6 +341,26 @@ body {
 .pay-chip.active { background: var(--key); color: var(--on-key); }
 .pay-chip:active { transform: scale(.97); }
 
+.seg-label { font-size: 13px; font-weight: 700; color: var(--quiet); margin-bottom: 5px; }
+.seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: var(--fill);
+  color: var(--quiet);
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.seg-btn.active { background: var(--key); color: var(--on-key); }
+.seg-btn:active { transform: scale(.97); }
+.room-receipt { font-size: 12px; font-weight: 700; color: var(--quiet); margin-top: 4px; }
+
 .care-banner {
   appearance: none; border: none; width: 100%; text-align: left;
   background: var(--amber-bg); color: var(--amber);
@@ -421,7 +441,7 @@ body {
   gap: 10px;
 }
 .sheet-title { font-size: 20px; font-weight: 800; }
-.field { margin-bottom: 12px; }
+.field { margin-bottom: 12px; min-width: 0; }
 .field label {
   display: block;
   font-size: 13px;
@@ -432,6 +452,8 @@ body {
 .field input, .field select {
   appearance: none;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 48px;
   border: none;
   border-radius: 12px;
@@ -730,6 +752,19 @@ body {
           <option value="카드">카드</option>
         </select>
       </div>
+    </div>
+    <div class="field">
+      <div class="seg-label" id="fReceiptLabel">🧾 현금영수증</div>
+      <div class="seg-row" role="group" aria-labelledby="fReceiptLabel">
+        <button class="seg-btn active" id="fReceiptNone" type="button" data-receipt="none" aria-pressed="true">미발행</button>
+        <button class="seg-btn" id="fReceiptIssued" type="button" data-receipt="issued" aria-pressed="false">발행</button>
+      </div>
+      <input id="fCashReceipt" type="hidden" value="none">
+    </div>
+    <div class="field hidden" id="fReceiptPhoneField">
+      <label for="fReceiptPhone">현금영수증 번호 (전화번호)</label>
+      <input id="fReceiptPhone" type="tel" inputmode="tel" placeholder="010-0000-0000">
+      <button class="btn btn-fill btn-block btn-sm" id="fillTenantPhoneBtn" type="button" style="margin-top:8px">입실자 번호 채우기</button>
     </div>
     <div class="two-col">
       <div class="field">
@@ -1063,6 +1098,96 @@ body {
     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
+  /* 전화번호 자동 하이픈: 숫자만 넣어도 한국 전화번호 형식으로 바꾼다. */
+  function formatPhoneInput(raw) {
+    let d = String(raw == null ? "" : raw).replace(/\D/g, "");
+    if (!d) return "";
+    // +82 국제번호는 국내 형식으로
+    if (d.indexOf("82") === 0 && d.length >= 11) {
+      const rest = d.slice(2);
+      d = rest.charAt(0) === "0" ? rest : "0" + rest;
+    }
+    if (d.indexOf("02") === 0) {
+      d = d.slice(0, 10);
+      if (d.length <= 2) return d;
+      if (d.length <= 5) return "02-" + d.slice(2);
+      if (d.length <= 9) return "02-" + d.slice(2, 5) + "-" + d.slice(5);
+      return "02-" + d.slice(2, 6) + "-" + d.slice(6, 10);
+    }
+    if (d.charAt(0) === "0" && d.length >= 3) {
+      if (d.indexOf("0505") === 0) {
+        d = d.slice(0, 12);
+        if (d.length <= 4) return d;
+        if (d.length <= 8) return d.slice(0, 4) + "-" + d.slice(4);
+        if (d.length <= 11) return d.slice(0, 4) + "-" + d.slice(4, 7) + "-" + d.slice(7, 11);
+        return d.slice(0, 4) + "-" + d.slice(4, 8) + "-" + d.slice(8, 12);
+      }
+      const p = d.slice(0, 3);
+      const mobile = ["010", "011", "016", "017", "018", "019", "070"];
+      if (mobile.indexOf(p) >= 0) {
+        d = d.slice(0, 11);
+        if (d.length <= 3) return d;
+        if (d.length <= 7) return p + "-" + d.slice(3);
+        if (d.length <= 9) return p + "-" + d.slice(3, 7) + "-" + d.slice(7);
+        if (d.length === 10) return p + "-" + d.slice(3, 6) + "-" + d.slice(6, 10);
+        return p + "-" + d.slice(3, 7) + "-" + d.slice(7, 11);
+      }
+      d = d.slice(0, 11);
+      if (d.length <= 3) return d;
+      if (d.length <= 6) return p + "-" + d.slice(3);
+      if (d.length <= 10) return p + "-" + d.slice(3, 6) + "-" + d.slice(6);
+      return p + "-" + d.slice(3, 7) + "-" + d.slice(7, 11);
+    }
+    if (/^1\d{3}/.test(d)) {
+      d = d.slice(0, 8);
+      if (d.length <= 4) return d;
+      return d.slice(0, 4) + "-" + d.slice(4);
+    }
+    d = d.slice(0, 11);
+    if (d.length <= 3) return d;
+    if (d.length <= 7) return d.slice(0, 3) + "-" + d.slice(3);
+    return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7, 11);
+  }
+
+  function caretAfterDigits(str, count) {
+    if (count <= 0) return 0;
+    let seen = 0;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charAt(i);
+      if (ch >= "0" && ch <= "9") {
+        seen++;
+        if (seen >= count) return i + 1;
+      }
+    }
+    return str.length;
+  }
+
+  function attachPhoneFormatter(el) {
+    if (!el) return;
+    // 하이픈 바로 뒤에서 백스페이스를 누르면 하이픈과 앞 숫자를 함께 지운다.
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "Backspace") return;
+      const s = el.selectionStart;
+      const t = el.selectionEnd;
+      if (s == null || s !== t || s <= 0) return;
+      if (el.value.charAt(s - 1) === "-") {
+        el.setSelectionRange(Math.max(0, s - 2), s);
+      }
+    });
+    el.addEventListener("input", () => {
+      const before = el.value;
+      const caret = el.selectionStart == null ? before.length : el.selectionStart;
+      const digitsBefore = before.slice(0, caret).replace(/\D/g, "").length;
+      const formatted = formatPhoneInput(before);
+      if (formatted === before) return;
+      el.value = formatted;
+      if (document.activeElement === el && el.selectionStart != null) {
+        const pos = caretAfterDigits(formatted, digitsBefore);
+        try { el.setSelectionRange(pos, pos); } catch (err) {}
+      }
+    });
+  }
+
   function readJSON(k, fallback) {
     try {
       const v = localStorage.getItem(k);
@@ -1078,7 +1203,8 @@ body {
       deposit: 200000, depStatus: "held", depDeduct: 0,
       clean: cleanState || "clean",
       start: "", end: "", payDay: 1, paidMonth: "", memo: "",
-      roomType: "", payMethod: "계좌이체"
+      roomType: "", payMethod: "계좌이체",
+      cashReceipt: "none", receiptPhone: ""
     };
   }
 
@@ -1114,6 +1240,11 @@ body {
       samples[k].roomType = sampleTypes[k] || "";
       samples[k].payMethod = samplePay[k] || "계좌이체";
     });
+    const sampleReceipt = { "201": "010-1234-5678", "207": "010-6789-0123", "211": "010-9012-3456" };
+    Object.keys(samples).forEach(k => {
+      samples[k].cashReceipt = sampleReceipt[k] ? "issued" : "none";
+      samples[k].receiptPhone = sampleReceipt[k] || "";
+    });
     const sampleEmergency = {
       "201": "010-5555-1201", "202": "010-5555-1202", "203": "010-5555-1203",
       "205": "010-5555-1205", "206": "010-5555-1206", "207": "010-5555-1207",
@@ -1145,8 +1276,11 @@ body {
     const r = readJSON(K_ROOM_PREFIX + no, emptyRoom());
     if (!r || typeof r !== "object") return emptyRoom();
     if (r.nextRes && typeof r.nextRes !== "object") delete r.nextRes;
+    if (r.cashReceipt !== "issued") r.cashReceipt = "none";
+    if (typeof r.receiptPhone !== "string") r.receiptPhone = "";
     return r;
   }
+  function isReceiptIssued(r) { return Boolean(r && r.cashReceipt === "issued"); }
   function saveRoom(no, data) { writeJSON(K_ROOM_PREFIX + no, data); }
   function getExpenses() { return readJSON(K_EXP, []); }
   function getDepLogs() { return readJSON(K_DEPLOG, []); }
@@ -1265,7 +1399,7 @@ body {
   function fillNextResForm(n) {
     const nr = n && typeof n === "object" ? n : {};
     document.getElementById("nrName").value = nr.name || "";
-    document.getElementById("nrPhone").value = nr.phone || "";
+    document.getElementById("nrPhone").value = formatPhoneInput(nr.phone || "");
     document.getElementById("nrStart").value = nr.start || "";
     document.getElementById("nrEnd").value = nr.end || "";
     document.getElementById("nrDeposit").value = Number(nr.deposit) > 0 ? nr.deposit : "";
@@ -1675,6 +1809,12 @@ body {
         }
         body.appendChild(tenant);
         body.appendChild(metaEl);
+        if (isOccupied(r) && isReceiptIssued(r)) {
+          const rcEl = document.createElement("div");
+          rcEl.className = "room-receipt";
+          rcEl.textContent = "🧾 현금영수증 발행";
+          body.appendChild(rcEl);
+        }
         if (hasNextRes(r)) {
           const nextEl = document.createElement("div");
           nextEl.className = "room-next";
@@ -1800,6 +1940,12 @@ body {
           sub.textContent = "매달 " + (r.payDay || 1) + "일 · " + (r.phone || "연락처 없음") + discNote;
           left.appendChild(title);
           left.appendChild(sub);
+          if (isReceiptIssued(r)) {
+            const rcSub = document.createElement("div");
+            rcSub.className = "row-sub";
+            rcSub.textContent = "🧾 현금영수증 발행" + (r.receiptPhone ? " · " + r.receiptPhone : "");
+            left.appendChild(rcSub);
+          }
 
           const amt = document.createElement("div");
           amt.style.fontSize = "18px";
@@ -2011,8 +2157,8 @@ body {
     const r = getRoom(no);
     document.getElementById("roomSheetTitle").textContent = no + "호 관리";
     document.getElementById("fName").value = r.name || "";
-    document.getElementById("fPhone").value = r.phone || "";
-    document.getElementById("fEmergencyPhone").value = r.emergencyPhone || "";
+    document.getElementById("fPhone").value = formatPhoneInput(r.phone || "");
+    document.getElementById("fEmergencyPhone").value = formatPhoneInput(r.emergencyPhone || "");
     document.getElementById("fBaseRent").value = r.baseRent ?? r.rent ?? 450000;
     document.getElementById("fDiscount").value = r.discount || 0;
     document.getElementById("fStart").value = r.start || "";
@@ -2026,6 +2172,8 @@ body {
     document.getElementById("fMemo").value = r.memo || "";
     document.getElementById("fRoomType").value = roomTypeOf(r);
     document.getElementById("fPayMethod").value = payMethodOf(r);
+    setReceiptForm(isReceiptIssued(r) ? "issued" : "none");
+    document.getElementById("fReceiptPhone").value = formatPhoneInput(r.receiptPhone || "");
     fillNextResForm(r.nextRes);
     updateModalPreviews();
     document.getElementById("roomSheet").classList.add("open");
@@ -2033,6 +2181,30 @@ body {
 
   ["fBaseRent", "fDiscount", "fDeposit", "fDepDeduct"].forEach(id => {
     document.getElementById(id).addEventListener("input", updateModalPreviews);
+  });
+
+  function setReceiptForm(state) {
+    const issued = state === "issued";
+    document.getElementById("fCashReceipt").value = issued ? "issued" : "none";
+    const noneBtn = document.getElementById("fReceiptNone");
+    const issuedBtn = document.getElementById("fReceiptIssued");
+    noneBtn.classList.toggle("active", !issued);
+    issuedBtn.classList.toggle("active", issued);
+    noneBtn.setAttribute("aria-pressed", issued ? "false" : "true");
+    issuedBtn.setAttribute("aria-pressed", issued ? "true" : "false");
+    document.getElementById("fReceiptPhoneField").classList.toggle("hidden", !issued);
+  }
+  document.getElementById("fReceiptNone").addEventListener("click", () => setReceiptForm("none"));
+  document.getElementById("fReceiptIssued").addEventListener("click", () => setReceiptForm("issued"));
+  document.getElementById("fillTenantPhoneBtn").addEventListener("click", () => {
+    const tenant = formatPhoneInput(document.getElementById("fPhone").value);
+    if (!tenant) { showToast("입실자 연락처를 먼저 입력해 주세요"); return; }
+    document.getElementById("fReceiptPhone").value = tenant;
+    showToast("입실자 번호를 채웠어요");
+  });
+
+  ["fPhone", "fEmergencyPhone", "nrPhone", "fReceiptPhone"].forEach(id => {
+    attachPhoneFormatter(document.getElementById(id));
   });
 
   document.getElementById("ext1mBtn").addEventListener("click", () => {
@@ -2054,8 +2226,8 @@ body {
     if (!editingRoomNo) return;
     const data = {
       name: document.getElementById("fName").value.trim(),
-      phone: document.getElementById("fPhone").value.trim(),
-      emergencyPhone: document.getElementById("fEmergencyPhone").value.trim(),
+      phone: formatPhoneInput(document.getElementById("fPhone").value) || document.getElementById("fPhone").value.trim(),
+      emergencyPhone: formatPhoneInput(document.getElementById("fEmergencyPhone").value) || document.getElementById("fEmergencyPhone").value.trim(),
       baseRent: normMoney(document.getElementById("fBaseRent").value),
       discount: normMoney(document.getElementById("fDiscount").value),
       deposit: normMoney(document.getElementById("fDeposit").value),
@@ -2068,7 +2240,11 @@ body {
       clean: document.getElementById("fClean").value,
       memo: document.getElementById("fMemo").value.trim(),
       roomType: document.getElementById("fRoomType").value,
-      payMethod: document.getElementById("fPayMethod").value || "계좌이체"
+      payMethod: document.getElementById("fPayMethod").value || "계좌이체",
+      cashReceipt: document.getElementById("fCashReceipt").value === "issued" ? "issued" : "none",
+      receiptPhone: document.getElementById("fCashReceipt").value === "issued"
+        ? formatPhoneInput(document.getElementById("fReceiptPhone").value)
+        : ""
     };
     const nr = readNextResForm();
     if (nr) {
@@ -2149,7 +2325,9 @@ body {
         depDeduct: 0,
         paidMonth: "",
         clean: "clean",
-        memo: nr.memo || ""
+        memo: nr.memo || "",
+        cashReceipt: "none",
+        receiptPhone: ""
       };
       delete next.nextRes;
       saveRoom(no, next);
@@ -2417,7 +2595,7 @@ body {
   });
 
   document.getElementById("exportCsvBtn").addEventListener("click", () => {
-    const header = ["호실", "입실자", "연락처", "비상연락처", "방종류", "정가", "할인", "실월세", "보증금", "입금여부", "결제수단", "만기일", "메모", "다음 예약자", "다음 예약 연락처", "다음 입실 예정일", "다음 퇴실 예정일", "다음 예약금", "다음 예약 메모"];
+    const header = ["호실", "입실자", "연락처", "비상연락처", "방종류", "정가", "할인", "실월세", "보증금", "입금여부", "결제수단", "현금영수증 여부", "현금영수증 번호", "만기일", "메모", "다음 예약자", "다음 예약 연락처", "다음 입실 예정일", "다음 퇴실 예정일", "다음 예약금", "다음 예약 메모"];
     const rows = [header];
     getRoomList().forEach(no => {
       const r = getRoom(no);
@@ -2435,6 +2613,8 @@ body {
         Number(r.deposit) || 0,
         occ ? (isPaid(r) ? "완납" : "미납") : "빈방",
         occ ? payMethodOf(r) : "",
+        occ ? (isReceiptIssued(r) ? "발행" : "미발행") : "",
+        occ && isReceiptIssued(r) ? (r.receiptPhone || "") : "",
         r.end || "",
         r.memo || "",
         nr.name || "",
@@ -2517,6 +2697,7 @@ body {
       lines: [
         "'호실' 탭에서 방을 누르면 관리 창이 열려요.",
         "입실자 이름, 연락처, 비상연락처를 적고 원래 금액(정가)과 할인 금액을 넣으면 실제 받을 월세가 바로 계산돼요.",
+        "현금영수증을 발행했으면 방 관리 창의 '🧾 현금영수증'에서 '발행'을 누르고 번호를 적으세요. '입실자 번호 채우기'를 누르면 입실자 연락처가 그대로 들어가요. 발행한 방은 호실 타일과 월세 목록에 표시돼요.",
         "만기일을 넣고 '+1개월 연장', '+3개월 연장' 버튼을 누를 수 있어요. 방을 비울 때는 '퇴실·보증금 정산'을 누르세요.",
         "빈방이 되면 청소 상태를 '청소 전' 또는 '청소 완료'로 바꿔 두세요. '호실' 탭에서 한눈에 보여요.",
         "다음에 들어올 예약자가 있으면 방 관리 창 아래 '📅 다음 예약자'에 적어 두세요. 호실 타일에 '📅 다음: 이름 · 날짜 입실'로 보이고, 입실할 때 '이 예약자로 입실 처리'를 누르면 한 번에 옮겨져요."
