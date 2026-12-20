@@ -29,6 +29,8 @@
   --amber-bg: #FFF3E0;
   --green: #1B7A43;
   --green-bg: #E7F6ED;
+  --card-hl: #FFF3B0;
+  --card-hl-text: #111214;
   --tab-h: 64px;
 }
 @media (prefers-color-scheme: dark) {
@@ -47,6 +49,8 @@
     --amber-bg: rgb(255 183 77 / .16);
     --green: #69D195;
     --green-bg: rgb(105 209 149 / .16);
+    --card-hl: rgb(255 214 102 / .24);
+    --card-hl-text: #FFE082;
   }
 }
 * { box-sizing: border-box; }
@@ -283,6 +287,22 @@ body {
 .sort-head { font-size: 13px; font-weight: 700; color: var(--quiet); margin: 2px 0 6px; }
 .sort-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .chip.sort-chip { border-radius: 12px; }
+
+/* 호실 보기 전환(타일/표) + 인쇄 */
+.view-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+.view-toggle {
+  display: inline-flex; align-items: center; gap: 2px;
+  background: var(--fill); border-radius: 14px; padding: 3px;
+}
+.view-btn {
+  appearance: none; border: none; background: transparent; color: var(--quiet);
+  min-height: 44px; padding: 0 18px; border-radius: 11px;
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.view-btn.active { background: var(--key); color: var(--on-key); }
+.view-btn:active { transform: scale(.97); }
+.view-bar .btn { min-height: 44px; }
 
 .room-grid {
   display: grid;
@@ -625,6 +645,107 @@ body {
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .empty { text-align: center; padding: 24px 12px; color: var(--quiet); font-size: 15px; }
 .hidden { display: none !important; }
+
+/* 호실 한눈에 표 (한 줄 = 1호실) */
+.print-head { display: none; }
+.rt-hint { font-size: 12px; font-weight: 600; color: var(--quiet); margin: -4px 2px 6px; }
+@media (min-width: 760px) { .rt-hint { display: none; } }
+.rt-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  max-width: 100%; min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--fill);
+  border-radius: 16px;
+  margin-bottom: 8px;
+}
+.room-table {
+  border-collapse: separate; border-spacing: 0;
+  width: max-content; min-width: 100%;
+  font-size: 13px; color: var(--text);
+}
+.room-table th, .room-table td {
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--fill);
+  border-right: 1px solid var(--fill);
+  background: var(--card);
+  text-align: left; vertical-align: middle;
+  white-space: nowrap;
+}
+.room-table th:last-child, .room-table td:last-child { border-right: none; }
+.room-table tbody tr:last-child td { border-bottom: none; }
+.room-table thead th {
+  font-size: 12px; font-weight: 800; color: var(--quiet);
+  background: var(--fill);
+}
+.room-table th.rt-no, .room-table td.rt-no {
+  position: sticky; left: 0; z-index: 2;
+  width: 38px; min-width: 38px; max-width: 38px;
+  text-align: center; color: var(--faint); font-weight: 700;
+}
+.room-table th.rt-room, .room-table td.rt-room {
+  position: sticky; left: 38px; z-index: 2;
+  width: 78px; min-width: 78px;
+}
+.room-table thead th.rt-no, .room-table thead th.rt-room { background: var(--fill); z-index: 3; }
+.room-table td.rt-room { box-shadow: 2px 0 0 0 var(--fill); }
+.room-table th.rt-room { box-shadow: 2px 0 0 0 var(--fill); }
+.rt-row { cursor: pointer; }
+.rt-row:active td { background: var(--fill); }
+.rt-row:focus-visible { outline: 2px solid var(--key); outline-offset: -2px; }
+.rt-room-no { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; display: block; line-height: 1.2; }
+.rt-type { display: block; font-size: 11px; font-weight: 700; color: var(--quiet); margin-top: 1px; line-height: 1.2; }
+.room-table td.rt-rent { font-weight: 800; }
+.room-table td.rt-name { font-weight: 700; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.room-table td.rt-receipt { color: var(--quiet); }
+.room-table td.rt-pay-card {
+  background: var(--card-hl); color: var(--card-hl-text); font-weight: 800;
+}
+.room-table td.rt-end, .room-table td.rt-deposit { color: var(--quiet); }
+.room-table td.rt-memo { color: var(--quiet); max-width: 220px; white-space: normal; overflow-wrap: anywhere; }
+.rt-vacant td.rt-name, .rt-vacant td.rt-rent { color: var(--faint); font-weight: 600; }
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  html, body { background: #FFFFFF !important; color: #000000 !important; padding: 0 !important; margin: 0 !important; }
+  .wrap { max-width: none; margin: 0; padding: 0; }
+  .topbar, .sample-bar, .tabbar, .toast, .backdrop,
+  #view-today, #view-rent, #view-deposit, #view-expense,
+  #view-rooms > .field, #roomFilters, #roomSortLabel, #roomSorts, .view-bar, .rt-hint { display: none !important; }
+  #view-rooms { display: block !important; }
+  #roomGrid { display: none !important; }
+  .print-head { display: block !important; margin: 0 0 10px; }
+  .print-head-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .print-head-date { font-size: 12px; font-weight: 600; color: #333333; margin-top: 2px; }
+  .rt-wrap {
+    display: block !important; overflow: visible !important;
+    border: none; border-radius: 0; background: #FFFFFF; margin: 0;
+  }
+  .room-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 10pt; }
+  .room-table th, .room-table td {
+    position: static !important;
+    border: 1px solid #999999 !important;
+    padding: 4px 6px !important;
+    background: #FFFFFF !important; color: #000000 !important;
+    box-shadow: none !important;
+    white-space: normal;
+  }
+  .room-table thead th {
+    background: #EEEEEE !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .room-table td.rt-pay-card {
+    background: #FFF3B0 !important; color: #000000 !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .room-table td.rt-no { width: 28px; min-width: 0; }
+  .room-table td.rt-room { width: auto; min-width: 0; }
+  .room-table td.rt-name { max-width: none; overflow: visible; text-overflow: clip; }
+  .room-table td.rt-memo { max-width: 230px; color: #000000 !important; }
+  .room-table .tag {
+    border: 1px solid #666666; background: #FFFFFF !important; color: #000000 !important;
+  }
+  .room-table tr { break-inside: avoid; page-break-inside: avoid; }
+}
 </style>
 </head>
 <body>
@@ -725,6 +846,13 @@ body {
       <button class="chip" data-filter="expiring" type="button">만기 임박</button>
       <button class="chip" data-filter="next" type="button">예약 있음</button>
     </div>
+    <div class="view-bar">
+      <div class="view-toggle" id="roomViewToggle" role="group" aria-label="보기 방식">
+        <button class="view-btn active" data-view="tile" type="button" aria-pressed="true">타일</button>
+        <button class="view-btn" data-view="table" type="button" aria-pressed="false">표</button>
+      </div>
+      <button class="btn btn-fill btn-sm hidden" id="printTableBtn" type="button">🖨️ 인쇄</button>
+    </div>
     <div class="sort-head" id="roomSortLabel">정렬 순서</div>
     <div class="sort-chips" id="roomSorts" role="group" aria-labelledby="roomSortLabel">
       <button class="chip sort-chip active" data-sort="number" type="button" aria-pressed="true">방번호순</button>
@@ -734,6 +862,31 @@ body {
       <button class="chip sort-chip" data-sort="rent" type="button" aria-pressed="false">월세 높은순</button>
     </div>
     <div class="room-grid" id="roomGrid"></div>
+    <div class="print-head" id="printHead" aria-hidden="true">
+      <div class="print-head-title" id="printHeadTitle"></div>
+      <div class="print-head-date" id="printHeadDate"></div>
+    </div>
+    <div class="rt-hint hidden" id="roomTableHint">← 표를 옆으로 밀면 결제·입금·만기일·메모까지 보여요</div>
+    <div class="rt-wrap hidden" id="roomTableWrap">
+      <table class="room-table" id="roomTable">
+        <thead>
+          <tr>
+            <th class="rt-no" scope="col">No.</th>
+            <th class="rt-rent" scope="col">월세</th>
+            <th class="rt-room" scope="col">호실</th>
+            <th scope="col">입실자</th>
+            <th scope="col">현금영수증</th>
+            <th scope="col">정산일</th>
+            <th scope="col">결제</th>
+            <th scope="col">입금</th>
+            <th scope="col">만기일</th>
+            <th scope="col">보증금</th>
+            <th scope="col">메모</th>
+          </tr>
+        </thead>
+        <tbody id="roomTableBody"></tbody>
+      </table>
+    </div>
   </section>
 
   <!-- TAB 3: 월세 -->
@@ -1234,11 +1387,13 @@ body {
   const K_CARES = "gw:cares";
   const K_HISTORY = "gw:history";
   const K_SORT = "gw:roomSort";
+  const K_VIEW_MODE = "gw:roomViewMode";
   const K_MSG = "gw:msgSettings";
   const K_MSGTPL = "gw:msgTemplates";
   const MSG_TPLS = ["rent", "expiry", "movein", "moveout"];
   const MSG_TPL_NAMES = { rent: "월세 납부 안내", expiry: "만기 연장 확인", movein: "입실 안내", moveout: "퇴실 안내" };
   const ROOM_SORTS = ["number", "payday", "end", "vacant", "rent"];
+  const ROOM_VIEW_MODES = ["tile", "table"];
   const PAY_METHODS = ["계좌이체", "현금", "현금영수증", "카드"];
   const ROOM_TYPES = ["외창", "내창", "원룸형", "기타"];
 
@@ -1849,6 +2004,31 @@ body {
       return ROOM_SORTS.indexOf(v) >= 0 ? v : "number";
     } catch (e) { return "number"; }
   }
+  function readRoomViewMode() {
+    try {
+      const v = localStorage.getItem(K_VIEW_MODE);
+      return ROOM_VIEW_MODES.indexOf(v) >= 0 ? v : "tile";
+    } catch (e) { return "tile"; }
+  }
+  /* 표 보기에 쓰는 짧은 금액 (예: 450,000 → 45만, 485,000 → 48.5만) */
+  function tableMoney(v) {
+    const n = Math.max(0, Number(v) || 0);
+    if (!n) return "-";
+    if (n % 10000 === 0) return (n / 10000) + "만";
+    if (n % 1000 === 0) return (n / 10000).toFixed(1) + "만";
+    return won(n) + "원";
+  }
+  function payMethodShort(r) {
+    const m = payMethodOf(r);
+    if (m === "계좌이체") return "계좌";
+    if (m === "현금영수증") return "현금";
+    return m;
+  }
+  function payDayText(r) {
+    if (!isOccupied(r)) return "-";
+    const pd = Math.floor(Number(r.payDay) || 0);
+    return (pd >= 1 ? Math.min(pd, 31) : 1) + "일";
+  }
   function roomNoCmp(a, b) {
     const sa = String(a == null ? "" : a).trim();
     const sb = String(b == null ? "" : b).trim();
@@ -1963,6 +2143,7 @@ body {
   let roomFilter = "all";
   let roomQuery = "";
   let roomSort = readRoomSort();
+  let roomViewMode = readRoomViewMode();
   let rentFilter = "unpaid";
   let depositFilter = "all";
   let editingRoomNo = null;
@@ -2133,6 +2314,9 @@ body {
     const days = ["일","월","화","수","목","금","토"];
     document.getElementById("todayLabel").textContent =
       (today.getMonth() + 1) + "월 " + today.getDate() + "일 (" + days[today.getDay()] + ")";
+    document.getElementById("printHeadTitle").textContent = (meta.name || "우리 고시원") + " 호실 현황";
+    document.getElementById("printHeadDate").textContent =
+      today.getFullYear() + "년 " + (today.getMonth() + 1) + "월 " + today.getDate() + "일 기준";
     document.getElementById("sampleBanner").classList.toggle("hidden", !meta.isSample);
 
     const occupied = rooms.filter(isOccupied);
@@ -2401,6 +2585,112 @@ body {
         tile.appendChild(top);
         tile.appendChild(body);
         grid.appendChild(tile);
+      });
+    }
+
+    // 한눈에 표 (한 줄 = 1호실) — 타일과 같은 필터·정렬 순서를 그대로 사용
+    const tbody = document.getElementById("roomTableBody");
+    tbody.textContent = "";
+    if (!orderedRooms.length) {
+      const tr0 = document.createElement("tr");
+      const td0 = document.createElement("td");
+      td0.colSpan = 11;
+      td0.className = "empty";
+      td0.textContent = "해당하는 호실이 없어요.";
+      tr0.appendChild(td0);
+      tbody.appendChild(tr0);
+    } else {
+      orderedRooms.forEach((r, idx) => {
+        const occ = isOccupied(r);
+        const tr = document.createElement("tr");
+        tr.className = "rt-row" + (occ ? "" : " rt-vacant");
+        tr.dataset.room = r.no;
+        tr.tabIndex = 0;
+        tr.setAttribute("role", "button");
+        tr.setAttribute("aria-label", r.no + "호 관리 열기");
+        tr.addEventListener("click", () => openRoomModal(r.no));
+        tr.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openRoomModal(r.no);
+          }
+        });
+
+        const mkCell = (cls, text) => {
+          const td = document.createElement("td");
+          if (cls) td.className = cls;
+          td.textContent = text == null ? "-" : String(text);
+          return td;
+        };
+
+        tr.appendChild(mkCell("rt-no", idx + 1));
+
+        const rentAmt = occ ? finalRent(r) : Math.max(0, Number(r.baseRent ?? r.rent) || 0);
+        const rentTd = mkCell("rt-rent", tableMoney(rentAmt));
+        rentTd.title = won(rentAmt) + "원";
+        tr.appendChild(rentTd);
+
+        const roomTd = document.createElement("td");
+        roomTd.className = "rt-room";
+        const noSpan = document.createElement("span");
+        noSpan.className = "rt-room-no";
+        noSpan.textContent = r.no + "호";
+        roomTd.appendChild(noSpan);
+        const rType = roomTypeOf(r);
+        if (rType) {
+          const typeSpan = document.createElement("span");
+          typeSpan.className = "rt-type";
+          typeSpan.textContent = rType === "원룸형" ? "원룸" : rType;
+          roomTd.appendChild(typeSpan);
+        }
+        tr.appendChild(roomTd);
+
+        const nameTd = mkCell("rt-name", occ ? r.name : "-");
+        if (occ) nameTd.title = r.name;
+        tr.appendChild(nameTd);
+
+        const receiptIssued = occ && isReceiptIssued(r);
+        const receiptTd = mkCell("rt-receipt", receiptIssued ? (r.receiptPhone || "발행") : "-");
+        if (receiptIssued) receiptTd.title = "현금영수증 발행" + (r.receiptPhone ? " · " + r.receiptPhone : "");
+        tr.appendChild(receiptTd);
+
+        tr.appendChild(mkCell("rt-day", payDayText(r)));
+
+        const payTd = mkCell("rt-pay" + (occ && payMethodOf(r) === "카드" ? " rt-pay-card" : ""), occ ? payMethodShort(r) : "-");
+        if (occ) payTd.title = payMethodOf(r);
+        tr.appendChild(payTd);
+
+        const statusTd = document.createElement("td");
+        statusTd.className = "rt-status";
+        const badge = document.createElement("span");
+        if (!occ) {
+          badge.className = "tag tag-gray";
+          badge.textContent = "빈방";
+        } else if (isPaid(r)) {
+          badge.className = "tag tag-green";
+          badge.textContent = "완납";
+        } else {
+          badge.className = "tag tag-red";
+          badge.textContent = "미납";
+        }
+        statusTd.appendChild(badge);
+        tr.appendChild(statusTd);
+
+        tr.appendChild(mkCell("rt-end", occ ? (r.end || "-") : "-"));
+        tr.appendChild(mkCell("rt-deposit", Number(r.deposit) > 0 ? tableMoney(r.deposit) : "-"));
+
+        const memoParts = [];
+        if (String(r.memo || "").trim()) memoParts.push(String(r.memo).trim());
+        if (hasNextRes(r)) {
+          const n = r.nextRes;
+          memoParts.push("📅 다음: " + nextResName(n) + (n.start ? " · " + shortDate(n.start) : ""));
+        }
+        const memoText = memoParts.join(" · ");
+        const memoTd = mkCell("rt-memo", memoText || "-");
+        if (memoText) memoTd.title = memoText;
+        tr.appendChild(memoTd);
+
+        tbody.appendChild(tr);
       });
     }
 
@@ -2714,6 +3004,7 @@ body {
     document.querySelectorAll(".tab-btn").forEach(b => {
       b.classList.toggle("active", b.dataset.tab === currentTab);
     });
+    syncViewControls();
   }
 
   function togglePaid(no, paid) {
@@ -2998,6 +3289,34 @@ body {
       c.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
+
+  function syncViewControls() {
+    document.querySelectorAll("#roomViewToggle .view-btn").forEach(b => {
+      const on = b.dataset.view === roomViewMode;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const printBtn = document.getElementById("printTableBtn");
+    if (printBtn) printBtn.classList.toggle("hidden", roomViewMode !== "table");
+    const grid = document.getElementById("roomGrid");
+    const wrap = document.getElementById("roomTableWrap");
+    const hint = document.getElementById("roomTableHint");
+    if (grid) grid.classList.toggle("hidden", roomViewMode === "table");
+    if (wrap) wrap.classList.toggle("hidden", roomViewMode !== "table");
+    if (hint) hint.classList.toggle("hidden", roomViewMode !== "table");
+  }
+
+  document.getElementById("roomViewToggle").addEventListener("click", (e) => {
+    const btn = e.target.closest(".view-btn");
+    if (!btn) return;
+    roomViewMode = btn.dataset.view === "table" ? "table" : "tile";
+    try { localStorage.setItem(K_VIEW_MODE, roomViewMode); } catch (err) {}
+    render();
+  });
+
+  document.getElementById("printTableBtn").addEventListener("click", () => {
+    window.print();
+  });
 
   document.getElementById("roomSorts").addEventListener("click", (e) => {
     const btn = e.target.closest(".chip");
@@ -3822,7 +4141,8 @@ body {
         "만기일을 넣고 '+1개월 연장', '+3개월 연장' 버튼을 누를 수 있어요. 방을 비울 때는 '퇴실·보증금 정산'을 누르세요.",
         "빈방이 되면 청소 상태를 '청소 전' 또는 '청소 완료'로 바꿔 두세요. '호실' 탭에서 한눈에 보여요.",
         "다음에 들어올 예약자가 있으면 방 관리 창 아래 '📅 다음 예약자'에 적어 두세요. 호실 타일에 '📅 다음: 이름 · 날짜 입실'로 보이고, 입실할 때 '이 예약자로 입실 처리'를 누르면 한 번에 옮겨져요.",
-        "호실 탭의 '정렬 순서'에서 방번호순·납부일순·만기일순·공실 먼저·월세 높은순으로 방 순서를 바꿀 수 있어요. 고른 순서는 다음에 열어도 그대로 유지돼요."
+        "호실 탭의 '정렬 순서'에서 방번호순·납부일순·만기일순·공실 먼저·월세 높은순으로 방 순서를 바꿀 수 있어요. 고른 순서는 다음에 열어도 그대로 유지돼요.",
+        "호실 탭에서 '표' 보기로 전체 현황을 한눈에 보고 인쇄할 수 있어요. 표의 방을 누르면 그 방 관리 창이 바로 열려요."
       ]
     },
     {
