@@ -643,6 +643,19 @@ body {
 .sync-warn { background: var(--red-bg); color: var(--red); border-radius: 14px; padding: 12px 14px; font-size: 15px; font-weight: 700; line-height: 1.5; margin: 0 0 12px; }
 .sync-warn.sample { background: var(--amber-bg); color: var(--amber); }
 
+/* 🔄 PC·폰 자동 동기화 (고시원 동기화 코드) */
+.sync-card { background: var(--fill); border-radius: 16px; padding: 12px 12px 12px; margin: 0 0 16px; }
+.sync-card .btn { min-height: 48px; }
+.sync-card .field { margin-bottom: 8px; }
+.sync-card .field input { background: var(--card); }
+.sync-code-box { background: var(--card); border-radius: 14px; padding: 12px 10px; margin-bottom: 10px; text-align: center; }
+.sync-code-label { font-size: 13px; font-weight: 700; color: var(--quiet); }
+.sync-code-value { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: clamp(17px, 5.3vw, 26px); font-weight: 800; letter-spacing: .02em; line-height: 1.3; margin: 4px 0 6px; color: var(--text); user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; cursor: pointer; }
+.sync-code-hint { font-size: 13px; color: var(--quiet); line-height: 1.45; }
+.sync-badge { font-weight: 700; color: var(--green); }
+.sync-status.err { color: var(--red); }
+.sync-or { text-align: center; font-size: 13px; color: var(--quiet); margin: 10px 0 8px; }
+
 .toast {
   position: fixed;
   left: 50%;
@@ -771,7 +784,7 @@ body {
   <header class="topbar">
     <div class="brand">
       <div class="brand-name" id="brandName">행복고시원</div>
-      <div class="brand-sub" id="todayLabel"></div>
+      <div class="brand-sub"><span id="todayLabel"></span><span class="sync-badge hidden" id="syncBadge"></span></div>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-shrink:0">
       <button class="icon-btn" id="openGuideBtn" type="button" aria-label="사용법">
@@ -1250,6 +1263,33 @@ body {
       <button class="btn btn-fill" id="closeSetSheet" type="button" style="min-height:36px;padding:0 12px;font-size:14px">닫기</button>
     </div>
     <button class="btn btn-fill btn-block" id="settingsGuideBtn" type="button" style="margin-bottom:16px">사용법 보기 (4단계)</button>
+    <div class="sync-card" id="syncCard">
+      <div class="sec-head" style="margin-bottom:8px"><div class="sec-title" style="font-size:16px">🔄 PC · 폰 자동 동기화</div></div>
+      <div id="syncOffBox">
+        <p class="msg-note" style="margin:0 0 10px;text-align:left">PC에서 만든 <strong>동기화 코드</strong> 하나만 넣으면 이 폰과 PC의 고시원 자료가 바뀔 때마다 자동으로 맞춰져요. 회원가입은 없어요. 자료는 이 기기에서 암호화한 뒤 저장돼요.</p>
+        <div class="field">
+          <label for="syncCodeInput">동기화 코드 (PC 설정 화면에 보여요)</label>
+          <input id="syncCodeInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="예: ABCD-EFGH-JKMN-PQRS" style="letter-spacing:.06em;font-family:ui-monospace,Menlo,Consolas,monospace">
+        </div>
+        <button class="btn btn-key btn-block" id="syncConnectBtn" type="button" style="margin-bottom:8px">이 코드로 연결하기</button>
+        <div class="sync-or">처음이면</div>
+        <button class="btn btn-fill btn-block" id="syncCreateBtn" type="button">이 기기에서 새 동기화 코드 만들기</button>
+      </div>
+      <div id="syncOnBox" class="hidden">
+        <div class="sync-code-box">
+          <div class="sync-code-label">우리 고시원 동기화 코드</div>
+          <div class="sync-code-value" id="syncCodeDisplay" role="button" tabindex="0" aria-label="동기화 코드 복사">----</div>
+          <div class="sync-code-hint">이 코드를 다른 기기의 '설정 → 동기화 코드' 칸에 넣으면 자동으로 맞춰져요. 코드를 아는 사람은 자료를 볼 수 있으니 나에게만 보관해 주세요.</div>
+        </div>
+        <div class="two-col" style="margin-bottom:8px">
+          <button class="btn btn-key" id="syncCopyCodeBtn" type="button">코드 복사</button>
+          <button class="btn btn-fill" id="syncNowBtn" type="button">지금 동기화</button>
+        </div>
+        <div class="sync-status" id="syncStatusText" role="status" aria-live="polite"></div>
+        <button class="btn btn-red btn-block" id="syncDisconnectBtn" type="button">이 기기 동기화 끊기</button>
+      </div>
+    </div>
+
     <div class="field">
       <label for="sName">우리 고시원 이름</label>
       <input id="sName" type="text" placeholder="예: 행복고시원">
@@ -4177,7 +4217,7 @@ body {
 
   /* ===== 📲 폰으로 보내기 (링크 동기화) =====
      모든 자료를 압축해 URL 의 # 뒤(sync=)에만 담습니다. # 뒤는 서버로 전송되지 않아요. */
-  const SYNC_VER = "16";
+  const SYNC_VER = "17";
   const SYNC_PUBLIC_BASE = "https://goeuna86.github.io/goshiwon-app/";
   let pendingSyncData = null;
 
@@ -4479,7 +4519,8 @@ body {
         "'시설 수리 · 점검 메모'에 고칠 곳을 적고, 누르면 완료로 바뀌어요.",
         "'설정'에서 '파일로 저장'으로 백업하고, '불러오기'로 되돌리며, '엑셀(CSV)로 저장'으로 현황표를 만들 수 있어요.",
         "'엑셀(CSV)로 저장'한 양식을 수정해 '엑셀(CSV) 불러오기'로 바로 불러올 수도 있어요. 엑셀에서 'CSV(쉼표로 분리)'로 저장한 한글 파일도 그대로 읽어요.",
-        "PC → 핸드폰 옮기기: '설정 → 📲 폰으로 보내기 (링크 복사)'로 링크 복사 → 카톡(나에게 보내기)으로 보내기 → 폰에서 링크를 누르고 '이 기기에 불러오기'를 누르세요. 자료는 링크 # 뒤에만 담겨 서버로 보내지지 않아요."
+        "PC → 핸드폰 옮기기: '설정 → 📲 폰으로 보내기 (링크 복사)'로 링크 복사 → 카톡(나에게 보내기)으로 보내기 → 폰에서 링크를 누르고 '이 기기에 불러오기'를 누르세요. 자료는 링크 # 뒤에만 담겨 서버로 보내지지 않아요.",
+        "PC·폰 자동 동기화: PC '설정 → 🔄 PC·폰 자동 동기화 → 이 기기에서 새 동기화 코드 만들기' → '코드 복사' → 카톡(나에게 보내기)으로 폰에 보내기 → 폰 '설정 → 동기화 코드' 칸에 붙여넣고 '이 코드로 연결하기'. 한 번만 연결하면 바뀔 때마다 자동으로 맞춰져요. 회원가입은 없고 자료는 이 기기에서 암호화돼 저장돼요."
       ]
     }
   ];
@@ -4550,11 +4591,690 @@ body {
     renderGuide();
   });
 
+  /* ===== 🔄 PC·폰 자동 동기화 (고시원 동기화 코드) =====
+     자료는 동기화 코드에서 파생한 키로 이 브라우저에서 AES-GCM 암호화한 뒤
+     Google Apps Script 웹앱 저장소에 보냅니다. 서버에는 암호문과 코드의 SHA-256 해시만 남아요.
+     기존 '📲 폰으로 보내기 (링크 복사)'와 '파일로 저장 / 불러오기'는 그대로예요. */
+  const SYNC_ENDPOINT = "https://script.google.com/macros/s/AKfycbyG4bpfcZYc6iLbeNv9U9hvVnn_i1AqQIN90v7qta_Yf6mH3eG6ugESb35kDSL1pjQO/exec";
+  const K_SYNC_CFG = "gwsync:cfg";
+  const K_SYNC_BASE = "gwsync:base";
+  const K_SYNC_DIRTY = "gwsync:dirty";
+  const SYNC_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  const SYNC_CODE_LEN = 16;
+  const SYNC_POLL_MS = 30000;
+  const SYNC_DEBOUNCE_MS = 900;
+  let syncCfg = null;
+  let syncKey = null;
+  let syncKeyHash = "";
+  let syncBase = null;
+  let syncApplying = 0;
+  let syncPushing = false;
+  let syncPulling = false;
+  let syncPushQueued = false;
+  let syncDirty = false;
+  let syncRev = 0;
+  let syncTimer = null;
+  let syncDebounceTimer = null;
+  let syncStatus = { state: "off", text: "" };
+  let pendingSyncConnect = null;
+
+  function syncHasCrypto() {
+    return typeof crypto !== "undefined" && crypto && crypto.subtle && typeof crypto.subtle.deriveKey === "function";
+  }
+  function syncReadCfg() {
+    try {
+      const v = JSON.parse(localStorage.getItem(K_SYNC_CFG) || "null");
+      return v && v.enabled && v.keyHash && v.codeNorm ? v : null;
+    } catch (e) { return null; }
+  }
+  function syncReadBase() {
+    try { return JSON.parse(localStorage.getItem(K_SYNC_BASE) || "null"); } catch (e) { return null; }
+  }
+  function syncSaveCfg() {
+    try { localStorage.setItem(K_SYNC_CFG, JSON.stringify(syncCfg)); } catch (e) {}
+  }
+  function syncSaveBase(p) {
+    try { localStorage.setItem(K_SYNC_BASE, JSON.stringify(p)); } catch (e) {}
+  }
+  function syncSetDirtyFlag(on) {
+    try { if (on) localStorage.setItem(K_SYNC_DIRTY, "1"); else localStorage.removeItem(K_SYNC_DIRTY); } catch (e) {}
+  }
+  function syncNormCode(raw) {
+    return String(raw || "").toUpperCase().replace(/[^0-9A-Z]/g, "")
+      .replace(/O/g, "0").replace(/I/g, "1").replace(/L/g, "1");
+  }
+  function syncFormatCode(norm) {
+    return String(norm || "").replace(/(.{4})(?=.)/g, "$1-");
+  }
+  function syncCodeShapeOk(norm) {
+    return norm.length === SYNC_CODE_LEN && /^[0-9A-HJKMNP-TV-Z]+$/.test(norm);
+  }
+  function syncGenerateCode() {
+    const rnd = new Uint8Array(SYNC_CODE_LEN);
+    crypto.getRandomValues(rnd);
+    let s = "";
+    for (let i = 0; i < SYNC_CODE_LEN; i++) s += SYNC_ALPHABET.charAt(rnd[i] % 32);
+    return syncFormatCode(s);
+  }
+  function syncTimeText(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    const p2 = n => String(n).padStart(2, "0");
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+  }
+
+  async function syncSha256Hex(str) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function syncDeriveKey(normCode) {
+    const enc = new TextEncoder();
+    const keyHash = await syncSha256Hex("goshiwon-sync-key-v1:" + normCode);
+    const baseKey = await crypto.subtle.importKey("raw", enc.encode(normCode), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: enc.encode("goshiwon-sync-salt-v1"), iterations: 150000, hash: "SHA-256" },
+      baseKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+    );
+    return { keyHash, key };
+  }
+  async function syncEncryptPayload(payload, key) {
+    const rawBytes = new TextEncoder().encode(JSON.stringify(payload));
+    let bodyBytes = rawBytes, z = "raw";
+    const gz = await packBytes(rawBytes, "gzip");
+    if (gz) { bodyBytes = gz; z = "gzip"; }
+    const inner = JSON.stringify({ v: 1, z, d: bytesToB64Url(bodyBytes) });
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(inner));
+    return { iv: bytesToB64Url(iv), data: bytesToB64Url(new Uint8Array(ct)) };
+  }
+  async function syncDecryptPayload(ivB64, dataB64, key) {
+    const iv = b64UrlToBytes(ivB64);
+    const ct = b64UrlToBytes(dataB64);
+    const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+    const inner = JSON.parse(new TextDecoder().decode(plainBuf));
+    let rawBytes = b64UrlToBytes(inner.d || "");
+    if (inner.z === "gzip") rawBytes = await unpackBytes(rawBytes, "gzip");
+    const data = JSON.parse(new TextDecoder().decode(rawBytes));
+    if (!data || typeof data !== "object" || !Array.isArray(data.roomList)) throw new Error("sync_data");
+    return data;
+  }
+  async function syncFetchJson(url, opts) {
+    const res = await fetch(url, Object.assign({ redirect: "follow", cache: "no-store" }, opts || {}));
+    const text = await res.text();
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { throw new Error("sync_bad_response"); }
+    if (!obj || obj.ok !== true) throw new Error((obj && obj.error) || "sync_failed");
+    return obj;
+  }
+  function syncServerPull(keyHash, known) {
+    const url = SYNC_ENDPOINT + "?action=pull&key=" + encodeURIComponent(keyHash) +
+      "&known=" + encodeURIComponent(String(known || 0)) + "&_=" + Date.now();
+    return syncFetchJson(url, { method: "GET" });
+  }
+  function syncServerPush(body) {
+    return syncFetchJson(SYNC_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ action: "push" }, body))
+    });
+  }
+
+  /* ===== 3-way 병합 (다른 기기와 동시에 바뀐 경우) ===== */
+  function syncIsObj(v) { return v && typeof v === "object" && !Array.isArray(v); }
+  function syncJsonEq(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); }
+  function syncMergeScalar(b, l, r) {
+    if (syncJsonEq(l, r)) return l;
+    if (syncJsonEq(l, b)) return r;
+    if (syncJsonEq(r, b)) return l;
+    return l; /* 둘 다 바꾼 값은 이 기기의 최근 변경을 우선 */
+  }
+  function syncMergeObject(b, l, r) {
+    const bo = syncIsObj(b) ? b : {}, lo = syncIsObj(l) ? l : {}, ro = syncIsObj(r) ? r : {};
+    const keys = new Set([].concat(Object.keys(bo), Object.keys(lo), Object.keys(ro)));
+    const out = {};
+    keys.forEach(k => {
+      const hasB = Object.prototype.hasOwnProperty.call(bo, k);
+      const hasL = Object.prototype.hasOwnProperty.call(lo, k);
+      const hasR = Object.prototype.hasOwnProperty.call(ro, k);
+      if (!hasL && !hasR) return;
+      if (!hasL) {
+        if (hasB && syncJsonEq(ro[k], bo[k])) return;
+        out[k] = ro[k]; return;
+      }
+      if (!hasR) {
+        if (hasB && syncJsonEq(lo[k], bo[k])) return;
+        out[k] = lo[k]; return;
+      }
+      if (syncIsObj(lo[k]) && syncIsObj(ro[k])) out[k] = syncMergeObject(hasB ? bo[k] : undefined, lo[k], ro[k]);
+      else out[k] = syncMergeScalar(hasB ? bo[k] : undefined, lo[k], ro[k]);
+    });
+    return out;
+  }
+  function syncItemKey(x) {
+    if (x && typeof x === "object") {
+      if (x.id !== undefined && x.id !== null && x.id !== "") return "id:" + x.id;
+      if (x.month) return "m:" + x.month;
+    }
+    return "j:" + JSON.stringify(x);
+  }
+  function syncMergeKeyedArray(b, l, r, keyFn) {
+    const ba = Array.isArray(b) ? b : [], la = Array.isArray(l) ? l : [], ra = Array.isArray(r) ? r : [];
+    const toMap = arr => { const m = new Map(); arr.forEach(x => { const k = keyFn(x); if (k !== null && k !== undefined) m.set(String(k), x); }); return m; };
+    const bm = toMap(ba), lm = toMap(la), rm = toMap(ra);
+    const order = [], seen = new Set();
+    const add = arr => arr.forEach(x => { const k = String(keyFn(x)); if (!seen.has(k)) { seen.add(k); order.push(k); } });
+    add(ba); add(la); add(ra);
+    const out = [];
+    order.forEach(k => {
+      const inB = bm.has(k), inL = lm.has(k), inR = rm.has(k);
+      if (!inL && !inR) return;
+      if (!inL) { const rv = rm.get(k); if (inB && syncJsonEq(rv, bm.get(k))) return; out.push(rv); return; }
+      if (!inR) { const lv = lm.get(k); if (inB && syncJsonEq(lv, bm.get(k))) return; out.push(lv); return; }
+      const bv = inB ? bm.get(k) : undefined, lv = lm.get(k), rv = rm.get(k);
+      if (syncIsObj(lv) && syncIsObj(rv)) out.push(syncMergeObject(bv, lv, rv));
+      else out.push(syncMergeScalar(bv, lv, rv));
+    });
+    return out;
+  }
+  function syncMerge3(base, local, remote) {
+    const b = syncIsObj(base) ? base : {};
+    const l = syncIsObj(local) ? local : {};
+    const r = syncIsObj(remote) ? remote : {};
+    const B = Object.assign({
+      roomList: [], rooms: {}, expenses: [], depLogs: [], cares: [], history: [],
+      msgSettings: {}, msgTemplates: {}, roomSort: "number", roomViewMode: "tile"
+    }, b);
+    const merged = {
+      meta: syncMergeObject(B.meta, l.meta, r.meta),
+      roomList: syncMergeKeyedArray(B.roomList, l.roomList, r.roomList, x => "r:" + String(x)),
+      rooms: syncMergeObject(B.rooms, l.rooms, r.rooms),
+      expenses: syncMergeKeyedArray(B.expenses, l.expenses, r.expenses, syncItemKey),
+      depLogs: syncMergeKeyedArray(B.depLogs, l.depLogs, r.depLogs, syncItemKey),
+      cares: syncMergeKeyedArray(B.cares, l.cares, r.cares, syncItemKey),
+      history: syncMergeKeyedArray(B.history, l.history, r.history, x => (x && x.month) ? "m:" + x.month : syncItemKey(x)),
+      msgSettings: syncMergeObject(B.msgSettings, l.msgSettings, r.msgSettings),
+      msgTemplates: syncMergeObject(B.msgTemplates, l.msgTemplates, r.msgTemplates),
+      roomSort: syncMergeScalar(B.roomSort, l.roomSort, r.roomSort),
+      roomViewMode: syncMergeScalar(B.roomViewMode, l.roomViewMode, r.roomViewMode),
+      exportedAt: new Date().toISOString()
+    };
+    const allowed = new Set(merged.roomList.map(String));
+    const roomsOut = {};
+    Object.keys(merged.rooms || {}).forEach(no => { if (allowed.has(String(no))) roomsOut[no] = merged.rooms[no]; });
+    merged.rooms = roomsOut;
+    if (ROOM_SORTS.indexOf(merged.roomSort) < 0) merged.roomSort = "number";
+    if (ROOM_VIEW_MODES.indexOf(merged.roomViewMode) < 0) merged.roomViewMode = "tile";
+    return merged;
+  }
+
+  /* ===== 저장소에 쓰기 / 화면 반영 ===== */
+  function syncWritePayloadToLocal(data) {
+    const meta = data.meta && typeof data.meta === "object" ? data.meta : { name: "우리 고시원", isSample: false };
+    writeJSON(K_META, meta);
+    const roomList = (Array.isArray(data.roomList) ? data.roomList : []).map(no => String(no));
+    writeJSON(K_ROOMS, roomList);
+    const keep = {};
+    roomList.forEach(no => {
+      keep[K_ROOM_PREFIX + no] = true;
+      writeJSON(K_ROOM_PREFIX + no, (data.rooms && data.rooms[no]) || emptyRoom());
+    });
+    try {
+      const stale = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf(K_ROOM_PREFIX) === 0 && !keep[k]) stale.push(k);
+      }
+      stale.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+    writeJSON(K_EXP, Array.isArray(data.expenses) ? data.expenses : []);
+    writeJSON(K_DEPLOG, Array.isArray(data.depLogs) ? data.depLogs : []);
+    writeJSON(K_CARES, Array.isArray(data.cares) ? data.cares : []);
+    writeJSON(K_HISTORY, Array.isArray(data.history) ? data.history.filter(h => h && typeof h.month === "string") : []);
+    if (data.msgSettings && typeof data.msgSettings === "object") {
+      writeJSON(K_MSG, { name: String(data.msgSettings.name || "").trim(), account: String(data.msgSettings.account || "").trim() });
+    }
+    if (data.msgTemplates && typeof data.msgTemplates === "object" && !Array.isArray(data.msgTemplates)) {
+      const tpls = {};
+      MSG_TPLS.forEach(k => { if (typeof data.msgTemplates[k] === "string" && data.msgTemplates[k].trim()) tpls[k] = data.msgTemplates[k]; });
+      writeJSON(K_MSGTPL, tpls);
+    }
+    if (ROOM_SORTS.indexOf(data.roomSort) >= 0) {
+      roomSort = data.roomSort;
+      try { localStorage.setItem(K_SORT, roomSort); } catch (e) {}
+    }
+    if (ROOM_VIEW_MODES.indexOf(data.roomViewMode) >= 0) {
+      roomViewMode = data.roomViewMode;
+      try { localStorage.setItem(K_VIEW_MODE, roomViewMode); } catch (e) {}
+    }
+    localStorage.setItem(K_INIT, "1");
+  }
+  function syncApplyQuiet(data) {
+    /* 보고 있던 탭 · 열린 창 · 스크롤 위치를 건드리지 않고 자료만 맞춤 */
+    const y = window.scrollY;
+    syncWritePayloadToLocal(data);
+    syncSortChips();
+    render();
+    if (document.getElementById("setSheet").classList.contains("open")) {
+      populateDeleteRoomSelect();
+      document.getElementById("sName").value = getMeta().name || "";
+      renderSyncUI();
+    }
+    try { window.scrollTo(0, y); } catch (e) {}
+  }
+
+  /* ===== 상태 표시 ===== */
+  function syncSetStatus(state, text) {
+    syncStatus = { state: state || "ok", text: text || "" };
+    renderSyncStatus();
+  }
+  function renderSyncStatus() {
+    const el = document.getElementById("syncStatusText");
+    if (!el) return;
+    if (!syncCfg || !syncCfg.enabled) { el.textContent = ""; el.className = "sync-status"; return; }
+    el.textContent = syncStatus.text || ("동기화 켜짐" + (syncCfg.lastSyncAt ? " · " + syncTimeText(syncCfg.lastSyncAt) : ""));
+    el.className = "sync-status" + (syncStatus.state === "error" ? " err" : ((syncStatus.state === "saved" || syncStatus.state === "ok") ? " on" : ""));
+  }
+  function renderSyncUI() {
+    const offBox = document.getElementById("syncOffBox");
+    const onBox = document.getElementById("syncOnBox");
+    const badge = document.getElementById("syncBadge");
+    if (!offBox || !onBox) return;
+    const on = Boolean(syncCfg && syncCfg.enabled && syncKey);
+    offBox.classList.toggle("hidden", on);
+    onBox.classList.toggle("hidden", !on);
+    if (badge) {
+      badge.classList.toggle("hidden", !on);
+      badge.textContent = on ? " · 🔄 자동 동기화" : "";
+    }
+    if (on) document.getElementById("syncCodeDisplay").textContent = syncCfg.code || "";
+    renderSyncStatus();
+  }
+
+  /* ===== 밀어 올리기(push) / 받기(pull) ===== */
+  async function syncPushNow(opts) {
+    opts = opts || {};
+    if (!syncCfg || !syncCfg.enabled || !syncKey) return { ok: false, skipped: true };
+    if (syncApplying > 0) return { ok: false, applying: true };
+    if (syncPushing) { syncPushQueued = true; return { ok: false, busy: true }; }
+    syncPushing = true;
+    syncPushQueued = false;
+    const revAtStart = syncRev;
+    syncSetStatus("syncing", "저장하는 중...");
+    try {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const payload = buildBackupPayload();
+        const enc = await syncEncryptPayload(payload, syncKey);
+        const res = await syncServerPush({
+          key: syncCfg.keyHash, baseVersion: Number(syncCfg.lastVersion || 0) || 0, iv: enc.iv, data: enc.data
+        });
+        if (res.conflict) {
+          let remote = null;
+          if (res.exists && res.data && res.iv) {
+            try { remote = await syncDecryptPayload(res.iv, res.data, syncKey); } catch (e) { remote = null; }
+          }
+          const merged = remote ? syncMerge3(syncBase, payload, remote) : payload;
+          syncCfg.lastVersion = Number(res.version) || 0;
+          syncSaveCfg();
+          if (remote) {
+            syncApplying++;
+            try { syncApplyQuiet(merged); } finally { syncApplying--; }
+            syncBase = merged;
+            syncSaveBase(merged);
+          }
+          continue;
+        }
+        syncCfg.lastVersion = Number(res.version) || Number(syncCfg.lastVersion || 0);
+        syncCfg.lastSyncAt = res.updatedAt || new Date().toISOString();
+        syncSaveCfg();
+        syncBase = payload;
+        syncSaveBase(payload);
+        if (syncRev === revAtStart) {
+          syncDirty = false;
+          syncSetDirtyFlag(false);
+        } else {
+          syncDirty = true;
+          syncPushQueued = true;
+        }
+        syncSetStatus("saved", "저장했어요 · " + syncTimeText(syncCfg.lastSyncAt));
+        return { ok: true, version: syncCfg.lastVersion };
+      }
+      syncSetStatus("error", "다른 기기와 계속 겹쳐서 잠시 뒤에 다시 맞출게요");
+      return { ok: false, conflict: true };
+    } catch (err) {
+      syncSetStatus("error", "저장하지 못했어요. 인터넷이 되면 자동으로 다시 올릴게요");
+      return { ok: false, error: String((err && err.message) || err) };
+    } finally {
+      syncPushing = false;
+      if (syncPushQueued || (syncDirty && syncRev !== revAtStart)) {
+        syncPushQueued = false;
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(() => { syncPushNow().catch(() => {}); }, 400);
+      }
+    }
+  }
+
+  async function syncPullNow(opts) {
+    opts = opts || {};
+    if (!syncCfg || !syncCfg.enabled || !syncKey) return { ok: false, skipped: true };
+    if (syncPulling || syncPushing) return { ok: false, busy: true };
+    syncPulling = true;
+    try {
+      const res = await syncServerPull(syncCfg.keyHash, Number(syncCfg.lastVersion || 0) || 0);
+      if (!res.exists) {
+        /* 서버에 아직 없으면(새 코드 · 처음 올리기 실패) 이 기기의 자료를 올림 */
+        syncPulling = false;
+        const pushed = await syncPushNow();
+        syncPulling = true;
+        return pushed;
+      }
+      if (res.unchanged) {
+        if (syncDirty) { /* 오프라인 때 못 올린 변경이 있으면 지금 올림 */
+          syncPulling = false;
+          const pushedNow = await syncPushNow();
+          syncPulling = true;
+          return pushedNow;
+        }
+        syncSetStatus("ok", "동기화 켜짐 · 마지막 저장 " + syncTimeText(syncCfg.lastSyncAt));
+        return { ok: true, unchanged: true };
+      }
+      const remote = await syncDecryptPayload(res.iv, res.data, syncKey);
+      if (syncDirty) {
+        /* 이 기기에 아직 안 올라간 변경이 있으면 합쳐서 올림 */
+        const merged = syncMerge3(syncBase, buildBackupPayload(), remote);
+        syncCfg.lastVersion = Number(res.version) || 0;
+        syncCfg.lastSyncAt = res.updatedAt || new Date().toISOString();
+        syncSaveCfg();
+        syncApplying++;
+        try { syncApplyQuiet(merged); } finally { syncApplying--; }
+        syncBase = merged;
+        syncSaveBase(merged);
+        /* 합친 내용을 올리기 전까지는 '안 올라간 변경'으로 유지 (올리기 실패 시에도 덮어쓰지 않게) */
+        syncDirty = true;
+        syncSetDirtyFlag(true);
+        syncRev++;
+        syncPulling = false;
+        const pushed = await syncPushNow();
+        syncPulling = true;
+        return pushed;
+      }
+      syncCfg.lastVersion = Number(res.version) || 0;
+      syncCfg.lastSyncAt = res.updatedAt || syncCfg.lastSyncAt || new Date().toISOString();
+      syncSaveCfg();
+      syncApplying++;
+      try { syncApplyQuiet(remote); } finally { syncApplying--; }
+      syncBase = remote;
+      syncSaveBase(remote);
+      syncSetStatus("ok", "다른 기기에서 받았어요 · " + syncTimeText(res.updatedAt));
+      return { ok: true, applied: true, version: syncCfg.lastVersion };
+    } catch (err) {
+      syncSetStatus("error", "연결이 안 돼요. 인터넷이 되면 자동으로 다시 맞출게요");
+      return { ok: false, error: String((err && err.message) || err) };
+    } finally {
+      syncPulling = false;
+    }
+  }
+
+  /* ===== 자동 저장 · 주기 확인 ===== */
+  function syncOnLocalChange() {
+    if (!syncCfg || !syncCfg.enabled || !syncKey) return;
+    if (syncApplying > 0) return;
+    syncRev++;
+    syncDirty = true;
+    syncSetDirtyFlag(true);
+    clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = setTimeout(() => { syncPushNow().catch(() => {}); }, SYNC_DEBOUNCE_MS);
+  }
+  const _lsSetItem = Storage.prototype.setItem;
+  const _lsRemoveItem = Storage.prototype.removeItem;
+  Storage.prototype.setItem = function (k, v) {
+    _lsSetItem.call(this, k, v);
+    if (this === localStorage && typeof k === "string" && k.indexOf("gw:") === 0 && k !== K_INIT) syncOnLocalChange();
+  };
+  Storage.prototype.removeItem = function (k) {
+    _lsRemoveItem.call(this, k);
+    if (this === localStorage && typeof k === "string" && k.indexOf("gw:") === 0) syncOnLocalChange();
+  };
+
+  function syncStopPolling() {
+    if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+  }
+  function syncStartPolling() {
+    syncStopPolling();
+    if (!syncCfg || !syncCfg.enabled) return;
+    syncTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine !== false && !syncPushing && !syncPulling) {
+        syncPullNow().catch(() => {});
+      }
+    }, SYNC_POLL_MS);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!syncCfg || !syncCfg.enabled || !syncKey) return;
+    if (document.visibilityState === "visible") {
+      syncPullNow().catch(() => {});
+    } else if (syncDirty) {
+      syncPushNow().catch(() => {});
+    }
+  });
+  window.addEventListener("online", () => {
+    if (syncCfg && syncCfg.enabled && syncKey) syncPullNow().catch(() => {});
+  });
+  window.addEventListener("focus", () => {
+    if (document.visibilityState === "visible" && syncCfg && syncCfg.enabled && syncKey && !syncPushing && !syncPulling) {
+      syncPullNow().catch(() => {});
+    }
+  });
+
+  /* ===== 코드 만들기 · 연결하기 · 끊기 ===== */
+  async function syncCreateNew() {
+    if (!syncHasCrypto()) { showToast("이 브라우저에서는 자동 동기화를 쓸 수 없어요"); return; }
+    const code = syncGenerateCode();
+    const codeNorm = syncNormCode(code);
+    let d;
+    try { d = await syncDeriveKey(codeNorm); } catch (e) { showToast("암호화 준비를 못 했어요. 다시 눌러 주세요"); return; }
+    syncKey = d.key;
+    syncKeyHash = d.keyHash;
+    syncCfg = { code, codeNorm, keyHash: d.keyHash, enabled: true, lastVersion: 0, lastSyncAt: "", deviceId: "" };
+    syncSaveCfg();
+    syncBase = null;
+    syncDirty = false;
+    syncSetDirtyFlag(false);
+    try { localStorage.removeItem(K_SYNC_BASE); } catch (e) {}
+    syncStartPolling();
+    syncSetStatus("syncing", "처음 저장하는 중...");
+    renderSyncUI();
+    const r = await syncPushNow();
+    if (r && r.ok) showToast("동기화 코드를 만들었어요");
+    else showToast("인터넷이 되면 자동으로 다시 올려요");
+  }
+
+  function syncActivateConnected(pc) {
+    syncKey = pc.key;
+    syncKeyHash = pc.keyHash;
+    syncCfg = {
+      code: pc.code, codeNorm: pc.codeNorm, keyHash: pc.keyHash, enabled: true,
+      lastVersion: Number(pc.version) || 0, lastSyncAt: pc.updatedAt || new Date().toISOString(), deviceId: ""
+    };
+    syncSaveCfg();
+    syncBase = pc.remote;
+    syncSaveBase(syncBase);
+    syncDirty = false;
+    syncSetDirtyFlag(false);
+    syncStartPolling();
+    syncSetStatus("ok", "동기화 켜짐 · " + syncTimeText(syncCfg.lastSyncAt));
+    renderSyncUI();
+  }
+
+  async function syncConnectWithCode(rawCode) {
+    if (!syncHasCrypto()) { showToast("이 브라우저에서는 자동 동기화를 쓸 수 없어요"); return; }
+    const codeNorm = syncNormCode(rawCode);
+    if (!syncCodeShapeOk(codeNorm)) { showToast("동기화 코드 16자리를 확인해 주세요"); return; }
+    const code = syncFormatCode(codeNorm);
+    let d;
+    try { d = await syncDeriveKey(codeNorm); } catch (e) { showToast("암호화 준비를 못 했어요. 다시 시도해 주세요"); return; }
+    let res;
+    try { res = await syncServerPull(d.keyHash, 0); }
+    catch (err) { showToast("연결이 안 돼요. 인터넷을 확인해 주세요"); return; }
+    if (!res.exists) { showToast("이 코드로 저장된 자료가 없어요. PC 화면의 코드를 다시 확인해 주세요"); return; }
+    let remote;
+    try { remote = await syncDecryptPayload(res.iv, res.data, d.key); }
+    catch (err) { showToast("코드를 확인해 주세요 (자료를 풀지 못했어요)"); return; }
+    const pc = {
+      code, codeNorm, keyHash: d.keyHash, key: d.key,
+      version: Number(res.version) || 0, updatedAt: res.updatedAt || "", remote
+    };
+    if (hasDeviceData() && !isSampleOnlyDevice()) {
+      pendingSyncConnect = pc;
+      showSyncIncoming(remote);
+      return;
+    }
+    syncApplying++;
+    try { applySyncedData(remote); } finally { syncApplying--; }
+    syncActivateConnected(pc);
+    showToast("PC 자료를 불러오고 자동 동기화를 시작했어요");
+  }
+
+  function syncDisconnect() {
+    syncStopPolling();
+    clearTimeout(syncDebounceTimer);
+    syncCfg = null;
+    syncKey = null;
+    syncKeyHash = "";
+    syncBase = null;
+    syncDirty = false;
+    syncPushing = false;
+    syncPulling = false;
+    syncPushQueued = false;
+    pendingSyncConnect = null;
+    try { localStorage.removeItem(K_SYNC_CFG); localStorage.removeItem(K_SYNC_BASE); localStorage.removeItem(K_SYNC_DIRTY); } catch (e) {}
+    syncStatus = { state: "off", text: "" };
+    renderSyncUI();
+    showToast("이 기기에서 자동 동기화를 끊었어요");
+  }
+
+  async function syncInit() {
+    syncCfg = syncReadCfg();
+    syncBase = syncReadBase();
+    syncDirty = false;
+    try { syncDirty = localStorage.getItem(K_SYNC_DIRTY) === "1"; } catch (e) {}
+    if (!syncCfg) { renderSyncUI(); return; }
+    if (!syncHasCrypto()) { renderSyncUI(); return; }
+    try {
+      const d = await syncDeriveKey(syncCfg.codeNorm);
+      if (d.keyHash !== syncCfg.keyHash) throw new Error("sync_key_mismatch");
+      syncKey = d.key;
+      syncKeyHash = d.keyHash;
+      if (!syncCfg.deviceId) {
+        const a = new Uint8Array(8);
+        crypto.getRandomValues(a);
+        syncCfg.deviceId = Array.from(a).map(b => b.toString(16).padStart(2, "0")).join("");
+        syncSaveCfg();
+      }
+      syncStartPolling();
+      syncSetStatus("syncing", "맞추는 중...");
+      renderSyncUI();
+      await syncPullNow({ initial: true });
+    } catch (err) {
+      syncSetStatus("error", "동기화를 시작하지 못했어요. 설정에서 코드를 다시 연결해 주세요");
+      renderSyncUI();
+    }
+  }
+
+  /* ===== 설정 화면 동작 ===== */
+  const syncCodeInput = document.getElementById("syncCodeInput");
+  if (syncCodeInput) {
+    syncCodeInput.addEventListener("input", () => {
+      syncCodeInput.value = syncFormatCode(syncNormCode(syncCodeInput.value).slice(0, SYNC_CODE_LEN));
+    });
+  }
+  document.getElementById("openSettingsBtn").addEventListener("click", () => { renderSyncUI(); });
+
+  document.getElementById("syncCreateBtn").addEventListener("click", () => {
+    const btn = document.getElementById("syncCreateBtn");
+    if (btn.disabled) return;
+    askConfirm(
+      "새 동기화 코드 만들기",
+      "이 기기의 자료로 새 동기화 코드를 만들어요. 다른 기기(폰/PC)에서 설정 → 동기화 코드 칸에 이 코드를 넣으면 자료가 자동으로 맞춰져요. 코드를 아는 사람은 자료를 볼 수 있으니 나에게만 보관해 주세요.",
+      "만들기",
+      () => { syncCreateNew(); }
+    );
+  });
+
+  document.getElementById("syncConnectBtn").addEventListener("click", async () => {
+    const btn = document.getElementById("syncConnectBtn");
+    if (btn.disabled) return;
+    const raw = syncCodeInput ? syncCodeInput.value : "";
+    const norm = syncNormCode(raw);
+    if (!syncCodeShapeOk(norm)) { showToast("동기화 코드 16자리를 확인해 주세요"); if (syncCodeInput) syncCodeInput.focus(); return; }
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = "확인 중...";
+    try { await syncConnectWithCode(norm); }
+    finally { btn.disabled = false; btn.textContent = label; }
+  });
+
+  document.getElementById("syncCopyCodeBtn").addEventListener("click", async () => {
+    if (!syncCfg || !syncCfg.code) return;
+    const ok = await copyText(syncCfg.code);
+    if (ok) showToast("동기화 코드를 복사했어요. 다른 기기의 '동기화 코드' 칸에 붙여넣으세요");
+    else showToast("복사가 안 됐어요. 코드를 길게 눌러 복사해 주세요");
+  });
+  const syncCodeDisplay = document.getElementById("syncCodeDisplay");
+  if (syncCodeDisplay) {
+    syncCodeDisplay.addEventListener("click", async () => {
+      if (!syncCfg || !syncCfg.code) return;
+      const ok = await copyText(syncCfg.code);
+      if (ok) showToast("동기화 코드를 복사했어요");
+    });
+  }
+
+  document.getElementById("syncNowBtn").addEventListener("click", async () => {
+    if (!syncCfg || !syncKey) return;
+    const btn = document.getElementById("syncNowBtn");
+    if (btn.disabled) return;
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "맞추는 중...";
+    try {
+      let r;
+      if (syncDirty) r = await syncPushNow({ force: true });
+      else r = await syncPullNow();
+      if (r && r.applied) showToast("다른 기기의 최신 자료로 맞췄어요");
+      else if (r && (r.ok || r.unchanged)) showToast("최신 상태예요");
+      else if (r && r.error) showToast("연결이 안 돼요. 인터넷을 확인해 주세요");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+      renderSyncStatus();
+    }
+  });
+
+  document.getElementById("syncDisconnectBtn").addEventListener("click", () => {
+    askConfirm(
+      "이 기기 동기화 끊기",
+      "이 기기에서만 자동 동기화를 멈춰요. 이 기기의 자료와 다른 기기의 동기화는 그대로 남아 있어요.",
+      "끊기",
+      () => { syncDisconnect(); }
+    );
+  });
+
+  /* 다른 기기 자료 확인 창(syncInSheet)에서 '이 기기에 불러오기'를 누르면 코드 연결도 이어서 시작 */
+  document.getElementById("syncApplyBtn").addEventListener("click", () => {
+    if (!pendingSyncConnect) return;
+    const pc = pendingSyncConnect;
+    pendingSyncConnect = null;
+    syncActivateConnected(pc);
+    showToast("동기화를 연결했어요. 이제 바뀔 때마다 자동으로 맞춰져요");
+  });
+  document.getElementById("syncCancelBtn").addEventListener("click", () => { pendingSyncConnect = null; });
+  document.getElementById("closeSyncInSheet").addEventListener("click", () => { pendingSyncConnect = null; });
+
   seedSampleIfNeeded();
   syncSortChips();
   render();
   checkSyncHash();
   window.addEventListener("hashchange", checkSyncHash);
+  syncInit();
 })();
 </script>
 <script>
