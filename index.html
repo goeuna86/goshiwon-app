@@ -4217,7 +4217,7 @@ body {
 
   /* ===== 📲 폰으로 보내기 (링크 동기화) =====
      모든 자료를 압축해 URL 의 # 뒤(sync=)에만 담습니다. # 뒤는 서버로 전송되지 않아요. */
-  const SYNC_VER = "17";
+  const SYNC_VER = "18";
   const SYNC_PUBLIC_BASE = "https://goeuna86.github.io/goshiwon-app/";
   let pendingSyncData = null;
 
@@ -4614,6 +4614,7 @@ body {
   let syncDirty = false;
   let syncRev = 0;
   let syncTimer = null;
+  let syncPollStreak = 0;
   let syncDebounceTimer = null;
   let syncStatus = { state: "off", text: "" };
   let pendingSyncConnect = null;
@@ -4937,6 +4938,8 @@ body {
           syncPushQueued = true;
         }
         syncSetStatus("saved", "저장했어요 · " + syncTimeText(syncCfg.lastSyncAt));
+        syncPollStreak = 0;
+        syncSchedulePoll(SYNC_POLL_MS);
         return { ok: true, version: syncCfg.lastVersion };
       }
       syncSetStatus("error", "다른 기기와 계속 겹쳐서 잠시 뒤에 다시 맞출게요");
@@ -5037,21 +5040,34 @@ body {
   };
 
   function syncStopPolling() {
-    if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
   }
-  function syncStartPolling() {
+  function syncSchedulePoll(delay) {
     syncStopPolling();
     if (!syncCfg || !syncCfg.enabled) return;
-    syncTimer = setInterval(() => {
-      if (document.visibilityState === "visible" && navigator.onLine !== false && !syncPushing && !syncPulling) {
-        syncPullNow().catch(() => {});
-      }
-    }, SYNC_POLL_MS);
+    syncTimer = setTimeout(syncPollTick, delay);
+  }
+  async function syncPollTick() {
+    syncTimer = null;
+    if (!syncCfg || !syncCfg.enabled) return;
+    if (document.visibilityState === "visible" && navigator.onLine !== false && !syncPushing && !syncPulling) {
+      const r = await syncPullNow().catch(() => null);
+      if (r && (r.applied || (r.ok && !r.unchanged))) syncPollStreak = 0;
+      else syncPollStreak++;
+    }
+    /* 바뀐 게 없으면 간격을 늘려(30초 → 2분) 서버 사용량을 아낌 */
+    syncSchedulePoll(syncPollStreak >= 10 ? 120000 : SYNC_POLL_MS);
+  }
+  function syncStartPolling() {
+    syncPollStreak = 0;
+    syncSchedulePoll(SYNC_POLL_MS);
   }
   document.addEventListener("visibilitychange", () => {
     if (!syncCfg || !syncCfg.enabled || !syncKey) return;
     if (document.visibilityState === "visible") {
+      syncPollStreak = 0;
       syncPullNow().catch(() => {});
+      syncSchedulePoll(SYNC_POLL_MS);
     } else if (syncDirty) {
       syncPushNow().catch(() => {});
     }
