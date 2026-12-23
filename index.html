@@ -31,6 +31,8 @@
   --green-bg: #E7F6ED;
   --card-hl: #FFF3B0;
   --card-hl-text: #111214;
+  --cal-line: #D7DBE0;
+  --cal-today: #2563EB;
   --tab-h: 64px;
 }
 @media (prefers-color-scheme: dark) {
@@ -51,6 +53,7 @@
     --green-bg: rgb(105 209 149 / .16);
     --card-hl: rgb(255 214 102 / .24);
     --card-hl-text: #FFE082;
+    --cal-line: rgb(255 255 255 / .16);
   }
 }
 * { box-sizing: border-box; }
@@ -441,10 +444,10 @@ body {
   position: fixed;
   left: 0; right: 0; bottom: 0;
   background: var(--card);
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 2px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 1px;
   z-index: 20;
   box-shadow: 0 -4px 20px rgb(0 0 0 / .06);
 }
@@ -735,12 +738,85 @@ body {
 .room-table td.rt-memo { color: var(--quiet); max-width: 220px; white-space: normal; overflow-wrap: anywhere; }
 .rt-vacant td.rt-name, .rt-vacant td.rt-rent { color: var(--faint); font-weight: 600; }
 
+/* 📅 달력 탭 (어반스테이 운영보드 달력 스타일 · 고시원 전용) */
+.cal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; margin-bottom: 8px; }
+.cal-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.cal-nav .chip { min-height: 44px; padding: 0 14px; font-size: 14px; }
+.cal-nav .chip.cal-today-btn { background: var(--key); color: var(--on-key); }
+.cal-range { font-size: 12px; font-weight: 700; color: var(--quiet); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 8px; font-size: 12.5px; color: var(--text); }
+.cal-legend .lg { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; white-space: nowrap; }
+.cal-legend .sw { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(0,0,0,.3); flex-shrink: 0; }
+.sw-stay { background: #FFFF00; }
+.sw-next { background: #FB923C; }
+.sw-red { background: #FF0000; }
+.sw-today { background: var(--cal-today); }
+.sw-vacant { background: var(--card); }
+.sw-clean { background: var(--amber-bg); border-style: dashed; border-color: var(--amber); }
+.cal-wrap {
+  overflow: auto; -webkit-overflow-scrolling: touch;
+  max-width: 100%; min-width: 0;
+  max-height: min(74vh, 680px);
+  border: 1px solid var(--cal-line); border-radius: 12px;
+  background: var(--card);
+}
+.cal-tbl { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: max-content; }
+.cal-tbl th, .cal-tbl td {
+  width: 64px; height: 46px; padding: 0; box-sizing: border-box;
+  border-right: 1px solid var(--cal-line);
+  border-bottom: 1px solid var(--cal-line);
+  text-align: center; vertical-align: middle; background: var(--card);
+  position: relative;
+}
+.cal-tbl thead th { height: 34px; font-size: 11px; font-weight: 700; color: var(--quiet); background: var(--card); }
+.cal-tbl thead tr.cal-month-row th { height: 30px; font-size: 13px; font-weight: 800; color: var(--text); background: var(--fill); position: sticky; top: 0; z-index: 4; text-align: left; padding-left: 6px; }
+.cal-month-lbl { position: sticky; left: 58px; display: inline-block; padding: 0 8px; white-space: nowrap; }
+.cal-tbl thead tr.cal-day-row th { position: sticky; top: 30px; z-index: 4; }
+.cal-tbl thead th .wd { display: block; font-size: 10.5px; font-weight: 600; line-height: 1.1; opacity: .9; }
+.cal-tbl thead th .md { display: block; font-size: 12px; font-weight: 800; line-height: 1.15; }
+.cal-tbl thead th.cal-wk-sat { color: #1D4ED8; background: rgba(37,99,235,.07); }
+.cal-tbl thead th.cal-wk-sun { color: #C62828; background: rgba(220,38,38,.07); }
+.cal-tbl thead th.today-col { background: var(--cal-today) !important; color: #FFFFFF !important; }
+.cal-tbl thead tr.cal-month-row th.cal-room-head {
+  width: 48px;
+  position: sticky; left: 0; top: 0; z-index: 7;
+  background: var(--fill); color: var(--text); font-size: 13px; font-weight: 800;
+  border-right: 2px solid var(--cal-line); text-align: center; padding: 0;
+}
+.cal-tbl td.cal-room {
+  position: sticky; left: 0; z-index: 3;
+  width: 48px;
+  background: var(--card); color: var(--text);
+  font-size: 14px; font-weight: 800; line-height: 1.15;
+  border-right: 2px solid var(--cal-line);
+  cursor: pointer;
+}
+.cal-tbl td.cal-room:active { background: var(--fill); }
+.cal-room-clean { display: block; font-size: 9px; font-weight: 800; color: var(--amber); margin-top: 1px; letter-spacing: -0.03em; }
+.cal-tbl td.cal-cell { cursor: pointer; overflow: hidden; }
+.cal-tbl td.cal-cell:active { filter: brightness(.92); }
+.cal-tbl td.cal-wk-sat { background: rgba(37,99,235,.07); }
+.cal-tbl td.cal-wk-sun { background: rgba(220,38,38,.07); }
+.cal-tbl td.cal-stay { background: #FFFF00; color: #111111; }
+.cal-tbl td.cal-next { background: #FB923C; color: #1B0F04; }
+.cal-tbl td.cal-red { background: #FF0000; color: #FFFFFF; }
+.cal-tbl td.cal-clean-today { background: var(--amber-bg); }
+.cal-tbl td.cal-today { box-shadow: inset 0 0 0 2px var(--cal-today); }
+.cal-name { display: block; width: 100%; padding: 0 2px; font-size: 12.5px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-sub { display: block; font-size: 9.5px; font-weight: 800; line-height: 1.05; opacity: .95; }
+.cal-name.cal-clean-txt { color: var(--amber); font-size: 11px; }
+.cal-foot { font-size: 12.5px; color: var(--quiet); margin-top: 8px; line-height: 1.5; }
+@media (prefers-color-scheme: dark) {
+  .cal-tbl td.cal-wk-sat, .cal-tbl thead th.cal-wk-sat { background: rgba(96,165,250,.14); }
+  .cal-tbl td.cal-wk-sun, .cal-tbl thead th.cal-wk-sun { background: rgba(248,113,113,.14); }
+}
+
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   html, body { background: #FFFFFF !important; color: #000000 !important; padding: 0 !important; margin: 0 !important; }
   .wrap { max-width: none; margin: 0; padding: 0; }
   .topbar, .sample-bar, .tabbar, .toast, .backdrop,
-  #view-today, #view-rent, #view-deposit, #view-expense,
+  #view-today, #view-calendar, #view-rent, #view-deposit, #view-expense,
   #view-rooms > .field, #roomFilters, #roomSortLabel, #roomSorts, .view-bar, .rt-hint { display: none !important; }
   #view-rooms { display: block !important; }
   #roomGrid { display: none !important; }
@@ -863,7 +939,36 @@ body {
     </div>
   </section>
 
-  <!-- TAB 2: 호실 -->
+  <!-- TAB 2: 달력 -->
+  <section id="view-calendar" class="hidden">
+    <div class="cal-bar">
+      <div class="cal-nav">
+        <button class="chip cal-chip" id="calPrevMonth" type="button">◀ 이전 달</button>
+        <button class="chip cal-chip cal-today-btn" id="calTodayBtn" type="button">오늘</button>
+        <button class="chip cal-chip" id="calNextMonth" type="button">다음 달 ▶</button>
+      </div>
+      <div class="cal-range" id="calRangeText"></div>
+    </div>
+    <div class="cal-legend" aria-label="달력 색깔 안내">
+      <span class="lg"><i class="sw sw-stay"></i>투숙</span>
+      <span class="lg"><i class="sw sw-next"></i>다음 예약</span>
+      <span class="lg"><i class="sw sw-red"></i>첫 시작일·납부 예정일</span>
+      <span class="lg"><i class="sw sw-today"></i>오늘</span>
+      <span class="lg"><i class="sw sw-vacant"></i>빈방</span>
+      <span class="lg"><i class="sw sw-clean"></i>청소 전</span>
+    </div>
+    <div class="empty hidden" id="calEmpty">호실이 없어요. 설정 → 호실 새로 만들기에서 호실을 먼저 추가해 주세요.</div>
+    <div class="cal-wrap" id="calWrap">
+      <table class="cal-tbl" id="calTable" aria-label="호실별 입주 달력">
+        <colgroup id="calCols"></colgroup>
+        <thead id="calHead"></thead>
+        <tbody id="calBody"></tbody>
+      </table>
+    </div>
+    <div class="cal-foot">칸을 누르면 그 호실 관리 창이 열려요. 왼쪽 호실 칸은 고정되고, 옆으로 밀면 다른 날짜가 보여요.</div>
+  </section>
+
+  <!-- TAB 3: 호실 -->
   <section id="view-rooms" class="hidden">
     <div class="field" style="margin-bottom:10px">
       <input id="roomSearch" type="search" placeholder="호실 번호나 이름으로 찾기 (예: 205, 김민수)" style="background:var(--card)">
@@ -1018,6 +1123,10 @@ body {
   <button class="tab-btn active" data-tab="today" type="button">
     <svg class="glyph" aria-hidden="true"><use href="#glyph-home"></use></svg>
     <span>오늘</span>
+  </button>
+  <button class="tab-btn" data-tab="calendar" type="button">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-calendar"></use></svg>
+    <span>달력</span>
   </button>
   <button class="tab-btn" data-tab="rooms" type="button">
     <svg class="glyph" aria-hidden="true"><use href="#glyph-grid"></use></svg>
@@ -2403,6 +2512,199 @@ body {
     });
   }
 
+  /* ===== 📅 달력 탭 (어반스테이 운영보드 달력 · 고시원 전용) ===== */
+  const CAL_BACK_MONTHS = 1;
+  const CAL_FWD_MONTHS = 12;
+  const CAL_WD = ["일", "월", "화", "수", "목", "금", "토"];
+
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+
+  /* 달력 날짜 범위: 지난달 1일 ~ 이번 달부터 12개월 뒤 마지막 날 */
+  function calRangeDates() {
+    if (calRangeDates._key === todayStr && calRangeDates._list) return calRangeDates._list;
+    const start = new Date(today.getFullYear(), today.getMonth() - CAL_BACK_MONTHS, 1);
+    const end = new Date(today.getFullYear(), today.getMonth() + CAL_FWD_MONTHS + 1, 0);
+    const list = [];
+    const d = new Date(start.getTime());
+    while (d <= end) {
+      list.push(toYMD(d));
+      d.setDate(d.getDate() + 1);
+    }
+    calRangeDates._key = todayStr;
+    calRangeDates._list = list;
+    return list;
+  }
+
+  function calDowOf(ymd) {
+    return new Date(ymd + "T00:00:00").getDay();
+  }
+
+  /* 납부 예정일(빨간색): 이번 달부터 입주 기간 안의 매월 납부일.
+     이번 달 월세가 입금 완료면 이번 달 납부일은 빨간색으로 표시하지 않는다. */
+  function calDueDates(r, curStart, curEnd) {
+    const map = {};
+    if (!isOccupied(r) || !curStart) return map;
+    const pd = Math.min(31, Math.max(1, Math.floor(Number(r.payDay) || 0)));
+    const endLimit = curEnd || toYMD(new Date(today.getFullYear(), today.getMonth() + CAL_FWD_MONTHS + 1, 0));
+    const paidNow = isPaid(r);
+    for (let k = 0; k <= CAL_FWD_MONTHS + 1; k++) {
+      const mDate = new Date(today.getFullYear(), today.getMonth() + k, 1);
+      if (toYMD(mDate) > endLimit) break;
+      const lastDay = new Date(mDate.getFullYear(), mDate.getMonth() + 1, 0).getDate();
+      const due = toYMD(new Date(mDate.getFullYear(), mDate.getMonth(), Math.min(pd, lastDay)));
+      if (due > endLimit) break;
+      if (due < curStart) continue;
+      const ym = due.slice(0, 7);
+      if (ym === ymStr && paidNow) continue;
+      map[due] = true;
+    }
+    return map;
+  }
+
+  function renderCalendar() {
+    const head = document.getElementById("calHead");
+    const body = document.getElementById("calBody");
+    const cols = document.getElementById("calCols");
+    const table = document.getElementById("calTable");
+    const wrap = document.getElementById("calWrap");
+    const emptyEl = document.getElementById("calEmpty");
+    if (!head || !body || !wrap) return;
+
+    const dates = calRangeDates();
+    const firstDate = dates[0];
+    const lastDate = dates[dates.length - 1];
+    const rangeText = document.getElementById("calRangeText");
+    if (rangeText) rangeText.textContent = monthLabel(firstDate.slice(0, 7)) + " ~ " + monthLabel(lastDate.slice(0, 7));
+
+    const prevScrollLeft = wrap.scrollLeft;
+    const prevScrollTop = wrap.scrollTop;
+
+    /* 열 너비: 호실 48px + 날짜 64px 고정 */
+    if (cols) cols.innerHTML = '<col style="width:48px">' + dates.map(() => '<col style="width:64px">').join("");
+    if (table) table.style.width = (48 + dates.length * 64) + "px";
+
+    /* 월 헤더 줄 + 날짜 헤더 줄 */
+    let mRow = '<tr class="cal-month-row"><th class="cal-room-head" rowspan="2" scope="col">호실</th>';
+    for (let i = 0; i < dates.length; ) {
+      const ym = dates[i].slice(0, 7);
+      let j = i;
+      while (j < dates.length && dates[j].slice(0, 7) === ym) j++;
+      mRow += '<th colspan="' + (j - i) + '" scope="colgroup"><span class="cal-month-lbl">' + monthLabel(ym) + '</span></th>';
+      i = j;
+    }
+    mRow += '</tr>';
+    let dRow = '<tr class="cal-day-row">';
+    const dows = new Array(dates.length);
+    for (let i = 0; i < dates.length; i++) {
+      const d = dates[i];
+      const dow = calDowOf(d);
+      dows[i] = dow;
+      const cls = ["cal-day"];
+      if (d === todayStr) cls.push("today-col");
+      if (dow === 6) cls.push("cal-wk-sat");
+      if (dow === 0) cls.push("cal-wk-sun");
+      dRow += '<th class="' + cls.join(" ") + '" data-cal-date="' + d + '" scope="col">' +
+        '<span class="wd">' + CAL_WD[dow] + '</span><span class="md">' + Number(d.slice(5, 7)) + "/" + Number(d.slice(8, 10)) + '</span></th>';
+    }
+    dRow += '</tr>';
+
+    /* 호실 줄 */
+    const roomNos = getRoomList().slice().sort(roomNoCmp);
+    if (emptyEl) emptyEl.classList.toggle("hidden", roomNos.length > 0);
+    const rows = roomNos.map(no => {
+      const r = getRoom(no);
+      const occ = isOccupied(r);
+      const startOk = occ ? validYMD(r.start) : "";
+      const endOk = occ ? validYMD(r.end) : "";
+      const curStart = startOk;
+      const curEnd = curStart ? ((endOk && endOk >= curStart) ? endOk : lastDate) : "";
+      const curName = occ ? String(r.name || "").trim() : "";
+      const nr = hasNextRes(r) ? r.nextRes : null;
+      const nStart = nr ? validYMD(nr.start) : "";
+      const nEndOk = nr ? validYMD(nr.end) : "";
+      const nEnd = nStart ? ((nEndOk && nEndOk >= nStart) ? nEndOk : nStart) : "";
+      const nName = (nr && nStart) ? nextResName(nr) : "";
+      const dueMap = calDueDates(r, curStart, curEnd);
+      const dirty = r.clean === "dirty";
+
+      const roomHtml = '<td class="cal-room" data-cal-room="' + escHtml(no) + '" title="' + escHtml(no + "호 관리 창 열기") + '">' +
+        escHtml(no) + (dirty ? '<span class="cal-room-clean">청소 전</span>' : "") + '</td>';
+
+      const cells = dates.map((d, i) => {
+        const dow = dows[i];
+        const cls = ["cal-cell"];
+        if (dow === 6) cls.push("cal-wk-sat");
+        else if (dow === 0) cls.push("cal-wk-sun");
+        let label = "", sub = "", tip = no + "호 " + d;
+        if (nStart && d >= nStart && d <= nEnd) {
+          label = nName;
+          if (d === nStart) { cls.push("cal-red"); sub = "입실"; tip += " · 다음 예약 " + nName + " 입실일"; }
+          else { cls.push("cal-next"); tip += " · 다음 예약 " + nName; }
+        } else if (curStart && d >= curStart && d <= curEnd) {
+          label = curName || "입주";
+          if (d === curStart) { cls.push("cal-red"); sub = "입실"; tip += " · " + curName + " 첫 입실일"; }
+          else if (dueMap[d]) { cls.push("cal-red"); sub = "납부"; tip += " · " + curName + " 납부 예정일"; }
+          else { cls.push("cal-stay"); tip += " · " + curName; }
+        } else if (!occ && dirty && d === todayStr) {
+          label = "청소 전"; cls.push("cal-clean-today"); tip += " · 청소 전";
+        }
+        if (d === todayStr) cls.push("cal-today");
+        const content = label
+          ? '<span class="cal-name' + (label === "청소 전" ? " cal-clean-txt" : "") + '">' + escHtml(label) + '</span>' +
+            (sub ? '<span class="cal-sub">' + sub + '</span>' : "")
+          : "";
+        return '<td class="' + cls.join(" ") + '" data-cal-room="' + escHtml(no) + '" title="' + escHtml(tip) + '">' + content + '</td>';
+      }).join("");
+
+      return '<tr>' + roomHtml + cells + '</tr>';
+    }).join("");
+
+    head.innerHTML = mRow + dRow;
+    body.innerHTML = rows;
+    wrap.scrollLeft = prevScrollLeft;
+    wrap.scrollTop = prevScrollTop;
+  }
+
+  /* 달력 가로 스크롤을 그 날짜 열이 호실 칸 바로 오른쪽에 오게 맞춘다 */
+  function calScrollToDate(ymd) {
+    const wrap = document.getElementById("calWrap");
+    if (!wrap) return;
+    const th = wrap.querySelector('thead th[data-cal-date="' + ymd + '"]');
+    if (!th) return;
+    const roomHead = wrap.querySelector("thead th.cal-room-head");
+    const stickyW = roomHead ? roomHead.getBoundingClientRect().width : 48;
+    const wr = wrap.getBoundingClientRect();
+    const tr = th.getBoundingClientRect();
+    wrap.scrollLeft = Math.max(0, wrap.scrollLeft + (tr.left - wr.left) - stickyW - 2);
+  }
+  function calScrollToToday() { calScrollToDate(todayStr); }
+  function calFirstVisibleYmd() {
+    const wrap = document.getElementById("calWrap");
+    if (!wrap) return "";
+    const roomHead = wrap.querySelector("thead th.cal-room-head");
+    const stickyW = roomHead ? roomHead.getBoundingClientRect().width : 48;
+    const edge = wrap.getBoundingClientRect().left + stickyW;
+    const ths = wrap.querySelectorAll("thead th[data-cal-date]");
+    for (let i = 0; i < ths.length; i++) {
+      if (ths[i].getBoundingClientRect().right > edge + 2) return ths[i].dataset.calDate;
+    }
+    return "";
+  }
+  function calJumpMonth(delta) {
+    const dates = calRangeDates();
+    const cur = calFirstVisibleYmd() || todayStr;
+    const p = cur.split("-");
+    const targetD = new Date(Number(p[0]), Number(p[1]) - 1 + delta, 1);
+    let target = toYMD(targetD);
+    if (target < dates[0]) target = dates[0];
+    if (target > dates[dates.length - 1]) target = dates[dates.length - 1];
+    calScrollToDate(target);
+  }
+
   function render() {
     const meta = getMeta();
     const roomNos = getRoomList();
@@ -3097,13 +3399,15 @@ body {
 
     renderHistory();
 
-    ["today", "rooms", "rent", "deposit", "expense"].forEach(t => {
-      document.getElementById("view-" + t).classList.toggle("hidden", currentTab !== t);
+    ["today", "calendar", "rooms", "rent", "deposit", "expense"].forEach(t => {
+      var el = document.getElementById("view-" + t);
+      if (el) el.classList.toggle("hidden", currentTab !== t);
     });
     document.querySelectorAll(".tab-btn").forEach(b => {
       b.classList.toggle("active", b.dataset.tab === currentTab);
     });
     syncViewControls();
+    if (currentTab === "calendar") renderCalendar();
   }
 
   function togglePaid(no, paid) {
@@ -3360,10 +3664,20 @@ body {
     currentTab = tab;
     sessionStorage.setItem("gw:tab", currentTab);
     render();
+    if (tab === "calendar") calScrollToToday();
   }
 
   document.querySelectorAll(".tab-btn").forEach(b => {
     b.addEventListener("click", () => switchTab(b.dataset.tab));
+  });
+
+  document.getElementById("calPrevMonth").addEventListener("click", () => calJumpMonth(-1));
+  document.getElementById("calNextMonth").addEventListener("click", () => calJumpMonth(1));
+  document.getElementById("calTodayBtn").addEventListener("click", calScrollToToday);
+  document.getElementById("calWrap").addEventListener("click", (e) => {
+    const cell = e.target.closest("[data-cal-room]");
+    if (!cell) return;
+    openRoomModal(cell.dataset.calRoom);
   });
 
   document.getElementById("todayDepositCard").addEventListener("click", () => switchTab("deposit"));
@@ -4217,7 +4531,7 @@ body {
 
   /* ===== 📲 폰으로 보내기 (링크 동기화) =====
      모든 자료를 압축해 URL 의 # 뒤(sync=)에만 담습니다. # 뒤는 서버로 전송되지 않아요. */
-  const SYNC_VER = "18";
+  const SYNC_VER = "19";
   const SYNC_PUBLIC_BASE = "https://goeuna86.github.io/goshiwon-app/";
   let pendingSyncData = null;
 
@@ -4482,7 +4796,8 @@ body {
         "호실 번호는 '설정 → 호실 새로 만들기'에서 시작 번호와 끝 번호를 넣고 '호실 추가하기'를 누르면 한 번에 만들어져요. (예: 201 ~ 215)",
         "필요 없는 호실은 '설정 → 호실 삭제하기'에서 호실을 고르고 '호실 삭제하기'를 누르면 돼요.",
         "'오늘' 탭 맨 위에는 3일 안에 입실 예정인 다음 예약자도 알려줘요.",
-        "'오늘' 탭의 '보관 보증금'을 누르면 '보증금' 탭으로 바로 가요. 맨 아래 탭은 오늘·호실·월세·보증금·지출 다섯 개예요."
+        "'오늘' 탭의 '보관 보증금'을 누르면 '보증금' 탭으로 바로 가요. 맨 아래 탭은 오늘·달력·호실·월세·보증금·지출 여섯 개예요.",
+        "'달력' 탭에서는 호실마다 입주 기간(노란색)과 다음 예약(주황색), 첫 입실일·납부 예정일(빨간색), 오늘 날짜(파란색)를 한눈에 볼 수 있어요. 날짜 칸을 누르면 그 호실 관리 창이 열리고, '◀ 이전 달 / 오늘 / 다음 달 ▶'로 빠르게 이동해요."
       ]
     },
     {
@@ -5288,6 +5603,7 @@ body {
   seedSampleIfNeeded();
   syncSortChips();
   render();
+  if (currentTab === "calendar") calScrollToToday();
   checkSyncHash();
   window.addEventListener("hashchange", checkSyncHash);
   syncInit();
