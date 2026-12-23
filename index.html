@@ -2690,7 +2690,7 @@ body {
     const edge = wrap.getBoundingClientRect().left + stickyW;
     const ths = wrap.querySelectorAll("thead th[data-cal-date]");
     for (let i = 0; i < ths.length; i++) {
-      if (ths[i].getBoundingClientRect().right > edge + 2) return ths[i].dataset.calDate;
+      if (ths[i].getBoundingClientRect().right > edge + 16) return ths[i].dataset.calDate;
     }
     return "";
   }
